@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import type { WrappedStats } from "./engine/stats";
 import type { Progress, Timeframe } from "./pipeline";
 import type { DateRange } from "./core/types";
+import type { WrappedChain } from "./site";
 import { kv } from "./infra/kv";
 import { clearBlob, loadBlob, saveBlob } from "./infra/blob";
 
@@ -11,6 +12,7 @@ export interface Job {
   status: "queued" | "running" | "done" | "error";
   inputs: string[];
   wallets: string[];
+  chain?: WrappedChain;
   names: Record<string, string>;
   timeframe: Timeframe;
   /** Set when timeframe is "custom". */
@@ -64,8 +66,8 @@ export const loadCheckpoint = <T>(id: string) => loadBlob<T>(`ckpt:${id}`);
 export const clearCheckpoint = (id: string) => clearBlob(`ckpt:${id}`);
 
 /** Same wallets + timeframe -> same result for RESULT_TTL_HOURS (never recompute twice). */
-export const lookupKey = (wallets: string[], timeframe: Timeframe, range?: DateRange) =>
-  createHash("sha1").update(`${timeframe}${range ? `:${range.from}-${range.to}` : ""}|${[...wallets].sort().join(",")}`).digest("hex");
+export const lookupKey = (wallets: string[], timeframe: Timeframe, range?: DateRange, chain: WrappedChain = "solana") =>
+  createHash("sha1").update(`${chain}|${timeframe}${range ? `:${range.from}-${range.to}` : ""}|${[...wallets].sort().join(",")}`).digest("hex");
 
 export async function findRecent(key: string): Promise<Job | null> {
   const id = await kv().get(`idx:${key}`);

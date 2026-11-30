@@ -3,6 +3,8 @@ import { isEvmAddress, isSolanaAddress } from "../core/identity";
 import { heliusAdapter } from "./solana-helius";
 import { zerionAdapter, zerionSolanaAdapter } from "./evm-zerion";
 import { QuotaError } from "../infra/http";
+import { elysiumAdapter } from "./elysium-bitquery";
+import type { WrappedChain } from "../site";
 
 /** Where the Solana router was when a run hit its deadline. */
 interface AutoState { source: "helius" | "zerion"; inner?: unknown; heliusRequests: number }
@@ -48,14 +50,15 @@ const solanaAuto: ChainAdapter = {
   },
 };
 
-export const ADAPTERS: ChainAdapter[] = [solanaAuto, heliusAdapter, zerionSolanaAdapter, zerionAdapter];
+export const ADAPTERS: ChainAdapter[] = [solanaAuto, heliusAdapter, zerionSolanaAdapter, zerionAdapter, elysiumAdapter];
 
 /** Solana source: SOLANA_PROVIDER=zerion forces Zerion; otherwise Helius with automatic fallback. */
 function solanaAdapter(): ChainAdapter {
   return process.env.SOLANA_PROVIDER === "zerion" ? zerionSolanaAdapter : solanaAuto;
 }
 
-export function adaptersFor(address: string): ChainAdapter[] {
+export function adaptersFor(address: string, chain: WrappedChain = "solana"): ChainAdapter[] {
+  if (chain === "elysium") return isEvmAddress(address) ? [elysiumAdapter] : [];
   if (isEvmAddress(address)) return [zerionAdapter];
   if (isSolanaAddress(address)) return [solanaAdapter()];
   return [];

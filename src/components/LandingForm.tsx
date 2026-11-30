@@ -2,19 +2,20 @@
 import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { EVM_ENABLED } from "@/lib/site";
+import { EVM_ENABLED, type WrappedChain } from "@/lib/site";
 import type { Timeframe } from "@/lib/core/types";
 import { TIMEFRAME_LABEL } from "@/components/format";
 
 const MAX = 6;
 const SOLANA_ONLY_MSG = "Only Solana wallets work here. Paste a Solana address or .sol name.";
-const looksValid = (s: string) =>
+const looksValid = (s: string, chain: WrappedChain) => chain === "elysium" ? /^0x[a-fA-F0-9]{40}$/.test(s) :
   EVM_ENABLED
     ? /^0x[a-fA-F0-9]{40}$/.test(s) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s) || /^[^\s]+\.[a-z0-9]+$/i.test(s)
     : /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s) || /^[a-z0-9-_.]+\.(sol|sns)$/i.test(s);
 
 export function LandingForm({ variant = "full", initialView = "all", lockView = false }: { variant?: "full" | "hero"; initialView?: "all" | "pump"; lockView?: boolean } = {}) {
   const router = useRouter();
+  const [chain, setChain] = useState<WrappedChain>("solana");
   const [wallets, setWallets] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [timeframe, setTimeframe] = useState<Timeframe>("12m");
@@ -36,10 +37,10 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
   const [size, setSize] = useState<{ key: string; checking?: boolean; needed?: number; capacity?: number; fits?: boolean } | null>(null);
 
   // Before the lookup: is this a bot-flooded wallet too big for today's free data budget?
-  const candidates = [...new Set([...wallets, ...draft.split(/[\s,;]+/).filter(Boolean)])].filter(looksValid).slice(0, MAX);
-  const sizeKey = `${timeframe}${timeframe === "custom" && range ? `:${range.from}:${range.to}` : ""}|${candidates.join(",")}`;
+  const candidates = [...new Set([...wallets, ...draft.split(/[\s,;]+/).filter(Boolean)])].filter((w) => looksValid(w, chain)).slice(0, MAX);
+  const sizeKey = `${chain}:${timeframe}${timeframe === "custom" && range ? `:${range.from}:${range.to}` : ""}|${candidates.join(",")}`;
   useEffect(() => {
-    if (!candidates.length) return;
+    if (chain !== "solana" || !candidates.length) return;
     let live = true;
     const t = setTimeout(async () => {
       setSize({ key: sizeKey, checking: true });
@@ -53,7 +54,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
     }, 700);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sizeKey]);
+  }, [sizeKey, chain]);
 
   const addFrom = (text: string) => {
     const parts = text.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
@@ -66,19 +67,19 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const all = [...new Set([...wallets, ...draft.split(/[\s,;]+/).filter(Boolean)])].slice(0, MAX);
-    if (!all.length) return setError(EVM_ENABLED ? "Paste a wallet address, ENS or .sol name." : "Paste a Solana wallet address or .sol name.");
-    const bad = all.find((w) => !looksValid(w));
-    if (bad) return setError(!EVM_ENABLED && (/^0x/i.test(bad) || /\.eth$/i.test(bad)) ? SOLANA_ONLY_MSG : `"${bad}" doesn't look like a wallet.`);
+    if (!all.length) return setError(chain === "elysium" ? "Paste an Elysium 0x wallet address." : EVM_ENABLED ? "Paste a wallet address, ENS or .sol name." : "Paste a Solana wallet address or .sol name.");
+    const bad = all.find((w) => !looksValid(w, chain));
+    if (bad) return setError(chain === "solana" && !EVM_ENABLED && (/^0x/i.test(bad) || /\.eth$/i.test(bad)) ? SOLANA_ONLY_MSG : `"${bad}" doesn't look like a wallet.`);
     if (timeframe === "custom" && (!range || range.from > range.to)) return setError("Pick a start date on or before the end date.");
     if (timeframe === "custom" && range && (range.from < range.min || range.to > range.max)) return setError("Pick dates within the last 12 months.");
     setBusy(true);
     setError(null);
     try {
-      const r = await fetch("/api/wrapped", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: all, timeframe, ...rangeBody }) });
+      const r = await fetch("/api/wrapped", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: all, chain, timeframe, ...rangeBody }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? "Something went wrong.");
       setBusy(false);
-      startNav(() => router.push(view === "pump" ? `/w/${j.id}?view=pump` : `/w/${j.id}`));
+      startNav(() => router.push(chain === "solana" && view === "pump" ? `/w/${j.id}?view=pump` : `/w/${j.id}`));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -88,9 +89,18 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
   const seg = (on: boolean) =>
     `rounded-lg transition-colors duration-150 ${on ? "bg-ink-3 text-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]" : "text-fg-2 hover:text-fg"}`;
   const hero = variant === "hero";
+  const chainToggle = !lockView && (
+    <div className="inline-flex gap-1 rounded-xl border border-line bg-ink-0/80 p-1 text-xs" role="radiogroup" aria-label="Choose a chain">
+      {([["solana", "Solana"], ["elysium", "Elysium"]] as const).map(([value, label]) => (
+        <button key={value} type="button" role="radio" aria-checked={chain === value}
+          onClick={() => { setChain(value); setWallets([]); setDraft(""); setSize(null); setError(null); setView("all"); }}
+          className={`${seg(chain === value)} h-8 px-3`}>{label}</button>
+      ))}
+    </div>
+  );
   const label = busy || navigating ? "Starting…" : hero
-    ? (view === "pump" ? "Wrap my pump.fun" : "Wrap it")
-    : (view === "pump" ? "Wrap my pump.fun " : "Wrap my ") + (timeframe === "12m" ? "year" : timeframe === "custom" ? "dates" : TIMEFRAME_LABEL[timeframe].toLowerCase());
+    ? (chain === "solana" && view === "pump" ? "Wrap my pump.fun" : "Wrap it")
+    : (chain === "solana" && view === "pump" ? "Wrap my pump.fun " : "Wrap my ") + (timeframe === "12m" ? "year" : timeframe === "custom" ? "dates" : TIMEFRAME_LABEL[timeframe].toLowerCase());
 
   const chips = wallets.length > 0 && (
     <div className={`flex flex-wrap gap-2 ${hero ? "pl-2" : "px-3 pt-3"}`}>
@@ -113,7 +123,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
         if (e.key === "Backspace" && !draft && wallets.length) setWallets((w) => w.slice(0, -1));
       }}
       onBlur={() => draft.trim() && addFrom(draft)}
-      placeholder={wallets.length ? "Add another wallet (optional)" : (EVM_ENABLED ? "Wallet address, vitalik.eth or toly.sol" : hero ? "Solana wallet or .sol name" : "Solana wallet address or toly.sol")}
+      placeholder={wallets.length ? "Add another wallet (optional)" : chain === "elysium" ? "Elysium 0x wallet address" : (EVM_ENABLED ? "Wallet address, vitalik.eth or toly.sol" : hero ? "Solana wallet or .sol name" : "Solana wallet address or toly.sol")}
       aria-label="Wallet address or name"
       autoComplete="off" autoCapitalize="off" spellCheck={false}
       className={`h-12 w-full min-w-0 bg-transparent px-4 text-base outline-none placeholder:text-fg-3 ${hero ? "flex-1 basis-40" : ""}`}
@@ -125,7 +135,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
       {label}
     </button>
   );
-  const viewToggle = !lockView && (
+  const viewToggle = !lockView && chain === "solana" && (
     hero ? (
       <div className="flex gap-1 rounded-xl border border-line bg-ink-0/80 p-1 text-xs" role="radiogroup" aria-label="What to see">
         {([["all", "Full Wrapped"], ["pump", "Pump.fun only"]] as const).map(([v, l]) => (
@@ -182,6 +192,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
   if (hero) {
     return (
       <form onSubmit={submit} className="space-y-3">
+        {chainToggle}
         <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-line bg-ink-2/85 p-1.5 backdrop-blur transition-colors duration-150 focus-within:border-[rgb(201_162_245/0.5)]">
           {chips}
           {input}
@@ -197,6 +208,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
   }
   return (
     <form onSubmit={submit} className="space-y-3">
+      {chainToggle}
       {viewToggle}
       <div className="rounded-xl border border-line bg-ink-2 transition-colors duration-150 focus-within:border-[rgb(201_162_245/0.5)]">
         {chips}
@@ -208,7 +220,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
       </div>
       {extras}
       {submitBtn}
-      <p className="text-xs leading-5 text-fg-3">Got more than one wallet? Add them all. Transfers between your own wallets don&apos;t count as trades.</p>
+      <p className="text-xs leading-5 text-fg-3">{chain === "elysium" ? "Elysium mainnet · chain 99901 · HYPE gas. Add up to six 0x wallets." : "Got more than one wallet? Add them all. Transfers between your own wallets don’t count as trades."}</p>
     </form>
   );
 }

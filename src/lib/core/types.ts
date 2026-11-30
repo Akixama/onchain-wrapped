@@ -8,7 +8,8 @@ export type ChainId =
   | "arbitrum"
   | "bsc"
   | "polygon"
-  | "optimism";
+  | "optimism"
+  | "elysium";
 // Later: "hyperliquid" | "tron" | "bitcoin" | other EVM chains. Add here + one adapter.
 
 export type ChainFamily = "solana" | "evm";
@@ -102,6 +103,9 @@ export interface FetchResult {
   resume?: unknown;
   /** Current USD prices the provider happened to give us, keyed by tokenKey. */
   currentPrices?: Record<string, number>;
+  /** Current token balances, keyed by tokenKey, when the provider can verify them. */
+  balances?: Record<string, number>;
+  balancesVerified?: boolean;
   /** Human-readable data-quality notes shown in the UI ("filled 18 missing txs"). */
   notes?: string[];
   /** The address history is mostly other programs' transactions that never touch this wallet's balances. */

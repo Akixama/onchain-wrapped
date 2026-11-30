@@ -271,7 +271,7 @@ const Counterfactual = ({ s }: CardProps) => {
           ) : (
             <Stat label="Your trading">{money(c.tradingPnlUsd, true)}</Stat>
           )}
-          <Stat label={c.tradingNowUsd != null ? `Worth today` : `Just holding ${c.major === "SOL+ETH" ? "majors" : c.major}`}>{money(c.tradingNowUsd ?? c.holdPnlUsd ?? 0, true)}</Stat>
+          <Stat label={c.tradingNowUsd != null ? `Worth today` : `Just holding ${c.major === "SOL+ETH" || c.major === "mixed" ? "majors" : c.major}`}>{money(c.tradingNowUsd ?? c.holdPnlUsd ?? 0, true)}</Stat>
         </div></R>
       </Body>
     </>

@@ -8,7 +8,7 @@ export const maxDuration = 300;
 
 export async function POST(req: Request) {
   const ip = ipKey(req.headers);
-  let body: { input?: string | string[]; timeframe?: string; from?: string | number; to?: string | number };
+  let body: { input?: string | string[]; timeframe?: string; chain?: string; from?: string | number; to?: string | number };
   try {
     body = await req.json();
   } catch {
@@ -23,8 +23,10 @@ export async function POST(req: Request) {
     timeframe = "12m";
   }
   try {
+    if (body.chain !== undefined && body.chain !== "solana" && body.chain !== "elysium")
+      return Response.json({ error: "Choose Solana or Elysium." }, { status: 400 });
     await checkRequestRate(ip);
-    const { job, reused } = await startJob(body.input ?? "", timeframe, ip, range);
+    const { job, reused } = await startJob(body.input ?? "", timeframe, ip, range, body.chain ?? "solana");
     if (!reused) after(() => runJob(job.id));
     return Response.json({ id: job.id, reused });
   } catch (e) {

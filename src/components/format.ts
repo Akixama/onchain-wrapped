@@ -21,11 +21,11 @@ export type Venue = WrappedStats["bridges"]["journey"][number];
 
 export const CHAIN_NAME: Record<string, string> = {
   solana: "Solana", ethereum: "Ethereum", base: "Base", arbitrum: "Arbitrum", bsc: "BNB Chain",
-  polygon: "Polygon", optimism: "Optimism", hyperliquid: "Hyperliquid",
+  polygon: "Polygon", optimism: "Optimism", elysium: "Elysium", hyperliquid: "Hyperliquid",
 };
 export const CHAIN_COLOR: Record<string, string> = {
   solana: "#14F195", ethereum: "#8A9DFF", base: "#3D7BFF", arbitrum: "#4DB5FF", bsc: "#F3BA2F",
-  polygon: "#A47BFF", optimism: "#FF4D5E", hyperliquid: "#97FCE4",
+  polygon: "#A47BFF", optimism: "#FF4D5E", elysium: "#E6C477", hyperliquid: "#97FCE4",
 };
 
 export function usd(n: number, opts: { sign?: boolean; currency?: "USD" | "NGN"; ngnRate?: number } = {}): string {

@@ -100,7 +100,7 @@ export interface WrappedStats {
   paperHandsAlts?: NonNullable<WrappedStats["paperHands"]>[];
   diamondHands: (TradeCard & { daysHeld: number; stillHolding: boolean }) | null;
   counterfactual: {
-    major: "SOL" | "ETH" | "SOL+ETH";
+    major: "SOL" | "ETH" | "HYPE" | "SOL+ETH" | "mixed";
     tradingPnlUsd: number; // trading result at the prices when it happened
     tradingUnits?: number | null; // the same result in SOL/ETH (one major only)
     tradingNowUsd?: number; // ...valued at today's SOL/ETH price
@@ -308,7 +308,7 @@ export function computeStats(input: {
   // won or lost: each position's result converted at the price when it was realized, valued today.
   // (Summing every buy as fresh money would count the same recycled stack over and over.)
   let actualPnl = 0, tradingNow = 0;
-  const units: Partial<Record<"SOL" | "ETH", number>> = {};
+  const units: Partial<Record<"SOL" | "ETH" | "HYPE", number>> = {};
   for (const p of closedish) {
     const m = counterfactualMajor(p.chain);
     const pNow = pb.majorNow(m);
@@ -319,7 +319,7 @@ export function computeStats(input: {
     units[m] = (units[m] ?? 0) + u;
     tradingNow += u * pNow;
   }
-  const usedMajors = (["SOL", "ETH"] as const).filter((m) => trades.some((t) => counterfactualMajor(t.chain) === m));
+  const usedMajors = (["SOL", "ETH", "HYPE"] as const).filter((m) => trades.some((t) => counterfactualMajor(t.chain) === m));
 
   // Gas
   const gasByChain: Partial<Record<ChainId, number>> = {};
@@ -384,7 +384,7 @@ export function computeStats(input: {
     paperHandsAlts: paperAlts,
     diamondHands: dh ? { ...card(dh.p), daysHeld: Math.round(dh.held / DAY), stillHolding: dh.p.holding > 0 } : null,
     counterfactual: {
-      major: usedMajors.length === 2 ? "SOL+ETH" : usedMajors[0] ?? "ETH",
+      major: usedMajors.length > 1 ? (usedMajors.includes("HYPE") ? "mixed" : "SOL+ETH") : usedMajors[0] ?? "ETH",
       tradingPnlUsd: r2(actualPnl),
       tradingUnits: usedMajors.length === 1 ? Math.round((units[usedMajors[0]] ?? 0) * 1e4) / 1e4 : null,
       tradingNowUsd: r2(tradingNow),

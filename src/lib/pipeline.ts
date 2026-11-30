@@ -24,6 +24,7 @@ import { usageSnapshot } from "./infra/usage";
 import { cacheGet, cacheSet } from "./infra/cache";
 import { currentTokenBalances } from "./chains/solana-rpc";
 import type { FetchResult } from "./core/types";
+import type { WrappedChain } from "./site";
 
 import { TIMEFRAME_DAYS, type DateRange, type Timeframe } from "./core/types";
 export type { Timeframe };
@@ -38,6 +39,7 @@ export interface Progress {
 
 export interface RunInput {
   addresses: string[];
+  chain?: WrappedChain;
   timeframe: Timeframe;
   /** Required when timeframe is "custom". */
   range?: DateRange;
@@ -60,12 +62,13 @@ export type RunOutput =
 const BIG_HISTORY = Number(process.env.BIG_HISTORY_EVENTS ?? 20_000);
 
 /** Current coin prices looked up during this lookup's on-chain check, kept for the final analysis. */
-const pricesKey = (wallets: string[]) => `pxc:${createHash("sha1").update([...wallets].sort().join(",")).digest("hex")}`;
+const pricesKey = (wallets: string[], chain: WrappedChain) => `pxc:${createHash("sha1").update(`${chain}|${[...wallets].sort().join(",")}`).digest("hex")}`;
 
 export async function runWrapped(input: RunInput): Promise<RunOutput> {
   input.onProgress?.({ stage: "fetching", message: "Finding your wallets", fetched: 0 });
-  await loadHeliusKeys(); // skip Helius keys another lookup already found used up
-  const resolved = await resolveWallets(input.addresses);
+  const chain = input.chain ?? "solana";
+  if (chain === "solana") await loadHeliusKeys(); // skip Helius keys another lookup already found used up
+  const resolved = await resolveWallets(input.addresses, chain);
   const wallets = resolved.map((w) => w.address);
   // No cap by default: the whole history in the timeframe. MAX_TXS_PER_ADDRESS can still set one.
   const cap = input.maxTxsPerAddress ?? Number(process.env.MAX_TXS_PER_ADDRESS || Infinity);
@@ -81,7 +84,7 @@ export async function runWrapped(input: RunInput): Promise<RunOutput> {
   // This part was handed everything already read: analyse now, whatever the clock says.
   // The on-chain check takes minutes and uses other providers: look up current coin prices meanwhile,
   // so the analysis doesn't spend minutes on them afterwards (a wallet can have 20,000+ coins).
-  const pxKey = pricesKey(wallets);
+  const pxKey = pricesKey(wallets, chain);
   let prefetch: Promise<void> = Promise.resolve();
   const onSlowCheck = (evs: UnifiedEvent[]) => {
     const stopAt = input.deadline ? input.deadline - 5_000 : Date.now() + 600_000;
@@ -94,7 +97,7 @@ export async function runWrapped(input: RunInput): Promise<RunOutput> {
 
   await Promise.all(
     wallets.flatMap((w) => {
-      const adapters = adaptersFor(w);
+      const adapters = adaptersFor(w, chain);
       if (!adapters.length) throw new Error(`Not a Solana or EVM address: ${w}`);
       return adapters.map(async (a) => {
         if (!a.isConfigured()) throw new Error(`${a.id} API key missing (see .env.example)`);
@@ -103,7 +106,7 @@ export async function runWrapped(input: RunInput): Promise<RunOutput> {
         if (prev?.done) return;
         let last = 0;
         // Cache raw provider output per wallet + window + cap (day-rounded so it hits all day).
-        const cacheKey = `fetch:v2:${a.id}:${w}:${Math.floor(sinceTs / 86400)}:${untilTs ? Math.floor(untilTs / 86400) : "now"}:${cap}`;
+        const cacheKey = `fetch:v2:${chain}:${a.id}:${w}:${Math.floor(sinceTs / 86400)}:${untilTs ? Math.floor(untilTs / 86400) : "now"}:${cap}`;
         const cached = prev ? null : await cacheGet<FetchResult>(cacheKey);
         const res = cached ?? await a.fetchEvents(w, {
           sinceTs,
@@ -142,6 +145,8 @@ export async function runWrapped(input: RunInput): Promise<RunOutput> {
   // busy wallet B (outside B's window) would look like a coin still held.
   let coverageStart = sinceTs;
   const providerPrices: Record<string, number> = {};
+  const providerBalances: Record<string, number> = {};
+  let balancesVerified = chain === "elysium";
   const notes: string[] = [];
   const all: UnifiedEvent[] = [];
   for (const s of Object.values(slots)) {
@@ -153,6 +158,8 @@ export async function runWrapped(input: RunInput): Promise<RunOutput> {
       coverageStart = Math.max(coverageStart, minOf(res.events.map((e) => e.timestamp)));
     }
     Object.assign(providerPrices, res.currentPrices);
+    for (const [key, value] of Object.entries(res.balances ?? {})) providerBalances[key] = (providerBalances[key] ?? 0) + value;
+    if (chain === "elysium") balancesVerified &&= !!res.balancesVerified;
     notes.push(...(res.notes ?? []));
     pushAll(all, res.events);
   }
@@ -167,7 +174,7 @@ export async function runWrapped(input: RunInput): Promise<RunOutput> {
 
   const knownPrices = (await loadBlob<KnownPrices>(pxKey).catch(() => null)) ?? undefined;
   const stats = await analyze({
-    knownPrices, events, resolved, timeframe: input.timeframe, sinceTs, untilTs, coverageStart, truncated, cap: Number.isFinite(cap) ? cap : 0, providerPrices, notes,
+    knownPrices, events, resolved, timeframe: input.timeframe, sinceTs, untilTs, coverageStart, truncated, cap: Number.isFinite(cap) ? cap : 0, providerPrices, providerBalances: balancesVerified ? providerBalances : undefined, notes,
     onStage: (stage, message) => say({ stage, message, fetched, preview }),
     // The platform stops a run ~100s after the reading deadline: the optional extras must end before.
     finishBy: input.deadline ? input.deadline + Number(process.env.ANALYZE_TAIL_SECONDS ?? 75) * 1000 : undefined,
@@ -188,6 +195,7 @@ export interface AnalyzeInput {
   truncated: boolean;
   cap: number;
   providerPrices?: Record<string, number>;
+  providerBalances?: Record<string, number>;
   notes?: string[];
   onStage?: (stage: Progress["stage"], message: string) => void;
   /** Current prices already looked up during this lookup (coins in it aren't asked again). */
@@ -210,7 +218,9 @@ export async function analyze(a: AnalyzeInput): Promise<WrappedStats> {
 
   a.onStage?.("crunching", "Crunching your PnL");
   // Today's balances say nothing about the end of a past range (later trades moved them): skip them.
-  const actualBalances = a.untilTs ? undefined : await solanaHoldings(resolved.filter((w) => w.family === "solana").map((w) => w.address));
+  const actualBalances = a.untilTs ? undefined : a.providerBalances
+    ? new Map(Object.entries(a.providerBalances!))
+    : await solanaHoldings(resolved.filter((w) => w.family === "solana").map((w) => w.address));
   const positions = runPnl(events, pb, { actualBalances });
   // Real price peaks for positions held long enough to round-trip (DefiLlama often has no memecoin history).
   a.onStage?.("crunching", "Checking price peaks");
@@ -225,8 +235,10 @@ export async function analyze(a: AnalyzeInput): Promise<WrappedStats> {
   if (a.untilTs) stats.meta.toTs = a.untilTs;
   // Graduation takes only a few batched RPC calls. Do it before optional charts and launch checks
   // so a busy wallet does not spend the remaining serverless time and report every coin as unknown.
-  a.onStage?.("crunching", "Checking pump.fun graduations");
-  stats.pumpfun = await pumpStats([...positions.values()], events, pbx, undefined, a.finishBy ? a.finishBy - 15_000 : undefined).catch(() => undefined);
+  if (events.some((e) => e.chain === "solana")) {
+    a.onStage?.("crunching", "Checking pump.fun graduations");
+    stats.pumpfun = await pumpStats([...positions.values()], events, pbx, undefined, a.finishBy ? a.finishBy - 15_000 : undefined).catch(() => undefined);
+  }
   a.onStage?.("crunching", "Drawing your charts");
   // Skipped when short on time: the story then loads these charts in the viewer's browser.
   if (left(50_000)) await addTradeCharts(stats, positions, pbx, (n) => notes.push(n), a.finishBy ? a.finishBy - 5_000 : undefined).catch(() => {});

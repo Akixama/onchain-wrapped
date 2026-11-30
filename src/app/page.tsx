@@ -21,7 +21,7 @@ const INSIDE: [string, string][] = [
 ];
 
 const REAL: [string, string][] = [
-  ["Read from the chain", "Every transaction comes from Solana itself, not from an app's history."],
+  ["Read from the chain", "Solana activity comes from chain data; Elysium history comes from an indexed chain data provider."],
   ["Prices at the time", "Each trade is valued at the price when it happened, from public market data."],
   ["Your own transfers", "Moving coins between wallets you add together is not counted as a trade."],
   ["Estimates", "Some tiny coins have no reliable price; the story says when numbers are partial."],
@@ -44,7 +44,7 @@ export default function Home() {
               Your trading year,<br /><span className="text-fg-2">wrapped.</span>
             </h1>
             <p className="mx-auto max-w-xl text-lg text-fg-2">
-              Paste a Solana wallet. Get your best trade, your worst, the round trip that hurt and the fees you burned, as a story checked against the chain.
+              Paste a Solana or Elysium wallet. Get your best trade, your worst, the round trip that hurt and the fees you burned, as a story drawn from public chain activity.
             </p>
             <div className="mx-auto max-w-2xl"><LandingForm variant="hero" /></div>
             <Link href="/examples" className="inline-flex items-center gap-1 text-sm text-fg-2 transition-colors hover:text-fg">

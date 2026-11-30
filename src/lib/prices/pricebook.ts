@@ -34,6 +34,7 @@ const LLAMA_CHAIN: Record<ChainId, string> = {
   bsc: "bsc",
   polygon: "polygon",
   optimism: "optimism",
+  elysium: "elysium",
 };
 const DEXSCREENER_CHAIN: Record<ChainId, string> = {
   solana: "solana",
@@ -43,6 +44,7 @@ const DEXSCREENER_CHAIN: Record<ChainId, string> = {
   bsc: "bsc",
   polygon: "polygon",
   optimism: "optimism",
+  elysium: "elysium",
 };
 
 const llamaId = (key: string) => {

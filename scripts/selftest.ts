@@ -74,8 +74,8 @@ const series: Record<string, PricePoint[]> = {
   [`solana:${Y.address}`]: [{ ts: d(30), price: 0.01 }, { ts: d(40), price: 0.05 }, { ts: d(60), price: 0.0105 }],
 };
 const pb: PriceBook = {
-  majorAt: (m) => ({ SOL: 150, ETH: 3000, BNB: 600, POL: 0.5, USD: 1 })[m],
-  majorNow: (m) => ({ SOL: 200, ETH: 3500, BNB: 600, POL: 0.5, USD: 1 })[m],
+  majorAt: (m) => ({ SOL: 150, ETH: 3000, BNB: 600, POL: 0.5, HYPE: 40, USD: 1 })[m],
+  majorNow: (m) => ({ SOL: 200, ETH: 3500, BNB: 600, POL: 0.5, HYPE: 40, USD: 1 })[m],
   series: (k) => series[k] ?? [],
   current: (k) => ({ [`solana:${X.address}`]: 0.004, [`solana:${Y.address}`]: 0.003, [`base:${D.address}`]: 6, [`solana:${JUP.address}`]: 1 })[k],
   liquidity: () => undefined,

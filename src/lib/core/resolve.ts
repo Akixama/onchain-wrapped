@@ -1,6 +1,6 @@
 import { isEvmAddress, isSolanaAddress, normalizeAddress } from "./identity";
 import type { ChainFamily } from "./types";
-import { EVM_ENABLED } from "../site";
+import { EVM_ENABLED, type WrappedChain } from "../site";
 import { withHeliusKey } from "../chains/helius-keys";
 
 const SOLANA_ONLY_MSG = "Only Solana wallets work here. Paste a Solana address or .sol name.";
@@ -52,13 +52,17 @@ async function resolveSns(name: string): Promise<string | null> {
   }
 }
 
-export async function resolveWallets(raw: string | string[]): Promise<ResolvedWallet[]> {
+export async function resolveWallets(raw: string | string[], chain: WrappedChain = "solana"): Promise<ResolvedWallet[]> {
   const inputs = splitInput(raw);
   if (!inputs.length) throw new InputError("Paste at least one wallet address or name.");
   if (inputs.length > MAX_WALLETS) throw new InputError(`Up to ${MAX_WALLETS} wallets per lookup.`);
 
   const out = await Promise.all(
     inputs.map(async (input): Promise<ResolvedWallet> => {
+      if (chain === "elysium") {
+        if (!isEvmAddress(input)) throw new InputError(`"${input}" isn't an Elysium wallet address. Paste a 0x address.`);
+        return { input, address: normalizeAddress(input), family: "evm" };
+      }
       if (!EVM_ENABLED && (isEvmAddress(input) || isEnsName(input))) throw new InputError(SOLANA_ONLY_MSG);
       if (isEvmAddress(input)) return { input, address: normalizeAddress(input), family: "evm" };
       if (isSolanaAddress(input)) return { input, address: input, family: "solana" };

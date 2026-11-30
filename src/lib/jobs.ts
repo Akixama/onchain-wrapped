@@ -13,6 +13,7 @@ import { clearCheckpoint, findRecent, getJob, loadCheckpoint, lookupKey, newId, 
 import { kv } from "./infra/kv";
 import { liveZerionKey } from "./chains/zerion-keys";
 import { siteUrl } from "./site";
+import type { WrappedChain } from "./site";
 import { createHash } from "node:crypto";
 
 export { InputError, LimitError };
@@ -21,10 +22,12 @@ export { InputError, LimitError };
  * Validate input, reuse a recent identical lookup (free), or — if this IP and the day still
  * have budget — create a queued job. The caller runs it with after().
  */
-export async function startJob(rawInput: string | string[], timeframe: Timeframe, ip: string, range?: DateRange): Promise<{ job: Job; reused: boolean }> {
-  const resolved = await resolveWallets(rawInput);
+export async function startJob(rawInput: string | string[], timeframe: Timeframe, ip: string, range?: DateRange, chain: WrappedChain = "solana"): Promise<{ job: Job; reused: boolean }> {
+  if (chain === "elysium" && !process.env.BITQUERY_API_KEY)
+    throw new InputError("Elysium lookups aren't configured yet. The site owner needs to add BITQUERY_API_KEY.");
+  const resolved = await resolveWallets(rawInput, chain);
   const wallets = resolved.map((w) => w.address);
-  const key = lookupKey(wallets, timeframe, range);
+  const key = lookupKey(wallets, timeframe, range, chain);
   const recent = await findRecent(key);
   // A result cut short by the daily data limit is re-run once a key has requests again: the new
   // lookup carries on from where that one stopped.
@@ -37,6 +40,7 @@ export async function startJob(rawInput: string | string[], timeframe: Timeframe
     status: "queued",
     inputs: resolved.map((w) => w.input),
     wallets,
+    chain,
     names: Object.fromEntries(resolved.filter((w) => w.name).map((w) => [w.address, w.name!])),
     timeframe,
     ...(range ? { range } : {}),
@@ -140,6 +144,7 @@ export async function runJob(id: string) {
     const resume = seg > 0 ? (await loadCheckpoint<FetchSlots>(id)) ?? undefined : undefined;
     const run = await runWrapped({
       addresses: job.wallets,
+      chain: job.chain,
       timeframe: job.timeframe,
       range: job.range,
       deadline: t0 + PART_MS(),

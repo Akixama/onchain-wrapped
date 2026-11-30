@@ -3,11 +3,11 @@ import Link from "next/link";
 import { TipFab } from "@/components/TipJar";
 import { PageHero, Rows, SectionTitle, SiteFooter, SiteHeader } from "@/components/site/SiteChrome";
 
-export const metadata: Metadata = { title: "How it works · Wrapped Onchain", description: "How Wrapped Onchain reads a Solana wallet and turns it into a story, and what it can and can't see." };
+export const metadata: Metadata = { title: "How it works · Wrapped Onchain", description: "How Wrapped Onchain reads a Solana or Elysium wallet and turns it into a story." };
 
 const STEPS: [string, string][] = [
-  ["Paste a wallet", "Any public Solana address or .sol name. Add up to six if you trade from more than one."],
-  ["Read the chain", "Every transaction in the period is read from Solana, page by page. Big wallets take a few minutes."],
+  ["Paste a wallet", "Choose Solana or Elysium. Use a Solana address or .sol name, or an Elysium 0x address. Add up to six wallets on one chain."],
+  ["Read the chain", "Solana activity is read from the chain. Elysium transfers and fees come from Bitquery's indexed mainnet history. Big wallets take a few minutes."],
   ["Price every trade", "Each swap is valued at the price when it happened, from public market data."],
   ["Match buys and sells", "Buys and sells of the same coin are matched into positions; transfers between your own wallets are left out."],
   ["Tell the story", "The cards your year earned are picked, ranked and written up, ready to swipe and share."],
@@ -25,12 +25,12 @@ const WHO: [string, string, string][] = [
 ];
 
 const FAQ: [string, string][] = [
-  ["Is this only Solana?", "Yes. Only Solana wallets work, and only trades on Solana are counted."],
+  ["Which chains work?", "Solana and Kinetiq Elysium mainnet (chain 99901). Choose one chain per result. Pump.fun Wrapped and launch sniping are Solana features."],
   ["Why is my result different from my wallet app?", "Wallet apps usually show today's value of what you hold. This counts what you made or lost on trades in the period, at the prices when they happened, plus what you still hold at today's prices."],
   ["Does sending coins to another wallet count as a loss?", "No. A transfer isn't a trade. Add both wallets together and moves between them are ignored entirely."],
-  ["Why does a big wallet take so long?", "Every transaction is read from the chain. A bot-heavy wallet can have hundreds of thousands. You can play the guessing game while it reads, and the tab tells you when it's done."],
+  ["Why does a big wallet take so long?", "The selected chain's history is read page by page. A bot-heavy wallet can have hundreds of thousands of transactions. You can play the guessing game while it reads, and the tab tells you when it's done."],
   ["What is Pump.fun Wrapped?", "The same lookup, showing only coins launched on pump.fun: how many you bought, which graduated (read from pump.fun's own records on the chain) and your result on them."],
-  ["How accurate is it?", "Trades and amounts come straight from the chain. Prices come from public market data; a few tiny coins have none, and the story notes when a number is partial. Treat it as a good estimate, not tax figures."],
+  ["How accurate is it?", "Solana trades are reconstructed from chain activity. Elysium swaps are inferred from the token flows in each transaction, so complex router trades may be approximate. Prices come from public market data; some small coins have none. Treat the result as an estimate, not tax figures."],
   ["Does it cost anything?", "No. It's free with no sign-up. There's a tip button if it made you laugh."],
 ];
 
