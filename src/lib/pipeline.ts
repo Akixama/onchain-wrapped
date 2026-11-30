@@ -174,7 +174,7 @@ export async function runWrapped(input: RunInput): Promise<RunOutput> {
 
   const knownPrices = (await loadBlob<KnownPrices>(pxKey).catch(() => null)) ?? undefined;
   const stats = await analyze({
-    knownPrices, events, resolved, timeframe: input.timeframe, sinceTs, untilTs, coverageStart, truncated, cap: Number.isFinite(cap) ? cap : 0, providerPrices, providerBalances: balancesVerified ? providerBalances : undefined, notes,
+    knownPrices, events, resolved, chain, timeframe: input.timeframe, sinceTs, untilTs, coverageStart, truncated, cap: Number.isFinite(cap) ? cap : 0, providerPrices, providerBalances: balancesVerified ? providerBalances : undefined, notes,
     onStage: (stage, message) => say({ stage, message, fetched, preview }),
     // The platform stops a run ~100s after the reading deadline: the optional extras must end before.
     finishBy: input.deadline ? input.deadline + Number(process.env.ANALYZE_TAIL_SECONDS ?? 75) * 1000 : undefined,
@@ -187,6 +187,7 @@ export async function runWrapped(input: RunInput): Promise<RunOutput> {
 export interface AnalyzeInput {
   events: UnifiedEvent[];
   resolved: { address: string; family: "evm" | "solana"; name?: string }[];
+  chain?: WrappedChain;
   timeframe: Timeframe;
   sinceTs: number;
   /** Custom range ending before today. */
@@ -227,7 +228,7 @@ export async function analyze(a: AnalyzeInput): Promise<WrappedStats> {
   const left = (ms: number) => !a.finishBy || Date.now() < a.finishBy - ms;
   const pbx = left(90_000) ? await refinePeaks(positions, pb, now, a.finishBy ? a.finishBy - 75_000 : undefined).catch(() => pb) : pb;
   const fromTs = truncated ? coverageStart : sinceTs || (events[0]?.timestamp ?? now);
-  const stats = computeStats({ wallets, timeframe: a.timeframe, fromTs, events, positions, bridges, pb: pbx, truncated, txCap: cap, spamFiltered });
+  const stats = computeStats({ wallets, chain: a.chain, timeframe: a.timeframe, fromTs, events, positions, bridges, pb: pbx, truncated, txCap: cap, spamFiltered });
 
   const untraced = [...positions.values()].filter((p) => p.untracedExit).length;
   if (untraced) notes.push(`${untraced} tokens left your wallets by routes we can't trace (bots, other wallets). We count them as moved, not sold.`);

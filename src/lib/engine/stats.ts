@@ -208,6 +208,7 @@ const card = (p: Position): TradeCard => {
 
 export function computeStats(input: {
   wallets: string[];
+  chain?: "solana" | "elysium";
   timeframe: Timeframe;
   fromTs: number;
   events: UnifiedEvent[];
@@ -384,7 +385,7 @@ export function computeStats(input: {
     paperHandsAlts: paperAlts,
     diamondHands: dh ? { ...card(dh.p), daysHeld: Math.round(dh.held / DAY), stillHolding: dh.p.holding > 0 } : null,
     counterfactual: {
-      major: usedMajors.length > 1 ? (usedMajors.includes("HYPE") ? "mixed" : "SOL+ETH") : usedMajors[0] ?? "ETH",
+      major: usedMajors.length > 1 ? (usedMajors.includes("HYPE") ? "mixed" : "SOL+ETH") : usedMajors[0] ?? (input.chain === "elysium" ? "HYPE" : "ETH"),
       tradingPnlUsd: r2(actualPnl),
       tradingUnits: usedMajors.length === 1 ? Math.round((units[usedMajors[0]] ?? 0) * 1e4) / 1e4 : null,
       tradingNowUsd: r2(tradingNow),
