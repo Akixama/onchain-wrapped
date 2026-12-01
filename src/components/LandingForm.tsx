@@ -212,6 +212,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
           {timeframeRow}
         </div>
         {extras}
+        <p className="text-center text-xs text-fg-3">Public wallet address only. Never enter a seed phrase or private key.</p>
       </form>
     );
   }
@@ -230,6 +231,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
       </div>
       {extras}
       {submitBtn}
+      <p className="text-xs text-fg-3">Public wallet address only. Never enter a seed phrase or private key.</p>
       <p className="text-xs leading-5 text-fg-3">{chain === "elysium" ? "Elysium mainnet · chain 99901 · HYPE gas. Add up to six 0x wallets." : "Got more than one wallet? Add them all. Transfers between your own wallets don’t count as trades."}</p>
     </form>
   );

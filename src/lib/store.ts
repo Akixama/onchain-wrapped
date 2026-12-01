@@ -81,7 +81,7 @@ export const clearCheckpoint = (id: string) => clearBlob(`ckpt:${id}`);
 
 /** Same wallets + timeframe -> same result for RESULT_TTL_HOURS (never recompute twice). */
 export const lookupKey = (wallets: string[], timeframe: Timeframe, range?: DateRange, chain: WrappedChain = "solana") =>
-  createHash("sha1").update(`${chain === "elysium" ? "elysium-v2" : chain}|${timeframe}${range ? `:${range.from}-${range.to}` : ""}|${[...wallets].sort().join(",")}`).digest("hex");
+  createHash("sha1").update(`${chain}-coin-roll-v1|${timeframe}${range ? `:${range.from}-${range.to}` : ""}|${[...wallets].sort().join(",")}`).digest("hex");
 
 export async function findRecent(key: string): Promise<Job | null> {
   const id = await kv().get(`idx:${key}`);

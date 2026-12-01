@@ -95,6 +95,8 @@ export interface WrappedStats {
   };
   bestTrade: TradeCard | null;
   worstTrade: TradeCard | null;
+  /** Compact token list for the searchable roll call; older saved results may not have it. */
+  coinRoll?: { symbol: string; chain: ChainId; address: string; pnlUsd: number; buys: number; sells: number; firstTs: number; partialHistory: boolean; priced: boolean }[];
   roundTrip: (TradeCard & { peakGainUsd: number; peakTs: number; endedWithUsd: number }) | null;
   paperHands: (TradeCard & { soldAt: number; soldTs: number; laterPeak: number; missedUsd: number }) | null;
   /** Internal: other paper-hands candidates for the chart check; removed before the result is saved. */
@@ -383,6 +385,12 @@ export function computeStats(input: {
     pnl: { realizedUsd: r2(realized), unrealizedUsd: r2(unrealized), totalUsd: r2(realized + unrealized), winRate: r2(winRate), wins, losses, byChain: pnlByChain(traded, tradesByChain) },
     bestTrade: best ? card(best) : null,
     worstTrade: worst ? card(worst) : null,
+    coinRoll: [...traded].sort((a, b) => b.pnl - a.pnl).map((p) => ({
+      symbol: p.token.symbol, chain: p.chain, address: p.token.address,
+      pnlUsd: r2(p.pnl), buys: p.buys.length, sells: p.sells.length,
+      firstTs: p.firstTs, partialHistory: p.partial,
+      priced: [...p.buys, ...p.sells].every((f) => f.usd > 0),
+    })),
     roundTrip: rt ? { ...card(rt), peakGainUsd: r2(rt.peakGain), peakTs: rt.peakGainTs, endedWithUsd: r2(rt.pnl) } : null,
     paperHands: paper,
     paperHandsAlts: paperAlts,
