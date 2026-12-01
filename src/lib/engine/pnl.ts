@@ -153,7 +153,7 @@ export function runPnl(events: UnifiedEvent[], pb: PriceBook, opts: PnlOptions =
   // route we couldn't see (bot / delegate / unlinked wallet). Treat it as moved away, not a dead bag.
   if (opts.actualBalances) {
     for (const p of pos.values()) {
-      if (p.chain !== "solana" || p.holding <= 0) continue;
+      if ((p.chain !== "solana" && p.chain !== "elysium") || p.holding <= 0) continue;
       const actual = opts.actualBalances.get(p.key) ?? 0;
       const excess = p.holding - actual;
       if (excess > Math.max(1e-9, p.holding * 0.01)) {

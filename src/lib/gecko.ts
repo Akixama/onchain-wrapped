@@ -7,7 +7,7 @@ export type Candle = [number, number, number, number, number]; // time, open, hi
 export type JsonFetcher = <T>(url: string) => Promise<T>;
 
 export const GT_NETWORK: Record<ChainId, string> = {
-  solana: "solana", ethereum: "eth", base: "base", arbitrum: "arbitrum", bsc: "bsc", polygon: "polygon_pos", optimism: "optimism",
+  solana: "solana", ethereum: "eth", base: "base", arbitrum: "arbitrum", bsc: "bsc", polygon: "polygon_pos", optimism: "optimism", elysium: "",
 };
 const GT = "https://api.geckoterminal.com/api/v2";
 const MAX_CANDLES = 120;

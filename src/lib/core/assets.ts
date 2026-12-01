@@ -1,7 +1,7 @@
 import type { ChainId, TokenRef, Venue } from "./types";
 
 /** "Base" assets: the money people trade *with*. Not counted as trades on their own. */
-export type Major = "SOL" | "ETH" | "BNB" | "POL" | "USD";
+export type Major = "SOL" | "ETH" | "BNB" | "POL" | "HYPE" | "USD";
 
 export const NATIVE: Record<ChainId, { symbol: string; major: Major; decimals: number }> = {
   solana: { symbol: "SOL", major: "SOL", decimals: 9 },
@@ -11,6 +11,7 @@ export const NATIVE: Record<ChainId, { symbol: string; major: Major; decimals: n
   optimism: { symbol: "ETH", major: "ETH", decimals: 18 },
   bsc: { symbol: "BNB", major: "BNB", decimals: 18 },
   polygon: { symbol: "POL", major: "POL", decimals: 18 },
+  elysium: { symbol: "HYPE", major: "HYPE", decimals: 18 },
 };
 
 /** DefiLlama ids for majors (used for historical pricing + counterfactuals). */
@@ -19,6 +20,7 @@ export const MAJOR_LLAMA_ID: Record<Exclude<Major, "USD">, string> = {
   ETH: "coingecko:ethereum",
   BNB: "coingecko:binancecoin",
   POL: "coingecko:polygon-ecosystem-token",
+  HYPE: "coingecko:hyperliquid",
 };
 
 // address (lowercase for EVM, exact for Solana) -> major it represents
@@ -66,6 +68,10 @@ const KNOWN: Partial<Record<ChainId, Record<string, Major>>> = {
     "0x2791bca1f2de4661ed88a30c99a7a9449aa84174": "USD",
     "0xc2132d05d31c914a87c6611c10748aeb04b58e8f": "USD",
   },
+  elysium: {
+    "0xba876237b0f021a6c6d852d6c26e107997cc5e81": "HYPE", // WHYPE
+    "0xb47c4c8f73f009cc0c0d3f92b388d13e293f0b65": "USD", // USDC
+  },
 };
 
 export function majorOf(t: Pick<TokenRef, "chain" | "address">): Major | null {
@@ -93,7 +99,7 @@ export function canonicalToken(t: TokenRef): TokenRef {
 }
 
 /** Which major the "if you'd just held" card uses for this chain. */
-export const counterfactualMajor = (c: ChainId): "SOL" | "ETH" => (c === "solana" ? "SOL" : "ETH");
+export const counterfactualMajor = (c: ChainId): "SOL" | "ETH" | "HYPE" => c === "solana" ? "SOL" : c === "elysium" ? "HYPE" : "ETH";
 
 export const CHAIN_LABEL: Record<Venue, string> = {
   hyperliquid: "Hyperliquid",
@@ -103,5 +109,6 @@ export const CHAIN_LABEL: Record<Venue, string> = {
   arbitrum: "Arbitrum",
   bsc: "BNB Chain",
   polygon: "Polygon",
+  elysium: "Elysium",
   optimism: "Optimism",
 };
