@@ -143,7 +143,41 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
   const card = cards[i];
   const theme = CARD_THEME[card];
   const pnlBg = pnlBackground(s.archetype.title);
-  const paused = held || sheet;
+  // The viewer's own photo for the PnL card, from their gallery. It stays on this device (saved
+  // in the browser, never uploaded), so shared links still show the default photo.
+  const [myBg, setMyBg] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const bgInput = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => { try { setMyBg(localStorage.getItem(`bg:${id}`)); } catch {} }, 0);
+    return () => clearTimeout(t);
+  }, [id]);
+  const pickBg = async (file: File | undefined) => {
+    setPicking(false);
+    if (!file || !file.type.startsWith("image/")) return;
+    try {
+      const img = await createImageBitmap(file);
+      const k = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      const url = c.toDataURL("image/jpeg", 0.8);
+      setMyBg(url);
+      try { localStorage.setItem(`bg:${id}`, url); } catch { /* full storage: still shown until the page closes */ }
+    } catch { /* not a readable image */ }
+  };
+  // Closing the file picker without choosing: "cancel" where supported, else the window gets focus back.
+  useEffect(() => {
+    if (!picking) return;
+    const el = bgInput.current;
+    const done = () => setTimeout(() => setPicking(false), 300);
+    el?.addEventListener("cancel", done);
+    window.addEventListener("focus", done);
+    return () => { el?.removeEventListener("cancel", done); window.removeEventListener("focus", done); };
+  }, [picking]);
+  const clearBg = () => { setMyBg(null); try { localStorage.removeItem(`bg:${id}`); } catch {} };
+  const shownBg = myBg ? { src: myBg, credit: "", href: "" } : pnlBg;
+  const paused = held || sheet || picking;
 
 
   const go = useCallback((d: number) => {
@@ -189,12 +223,29 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
         style={{ background: theme.bg, color: theme.ink, transition: "background 600ms ease" }}
       >
         <Glow a={theme.a} b={theme.b} k={card} />
-        {card === "pnl" && pnlBg && (
+        {card === "pnl" && shownBg && (
           <div className="pointer-events-none absolute inset-0" aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={pnlBg} alt="" className="h-full w-full object-cover object-[70%_30%]" />
+            <img src={shownBg.src} alt="" className="h-full w-full object-cover object-[70%_30%]" />
             <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${theme.bg} 0%, ${theme.bg}e6 38%, ${theme.bg}66 75%, ${theme.bg}33 100%), linear-gradient(0deg, ${theme.bg} 0%, transparent 45%)` }} />
           </div>
+        )}
+        {card === "pnl" && (
+          <div className="absolute bottom-14 left-6 z-20 flex items-center gap-2 text-xs sm:left-7 @3xl:left-14"
+            onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+            <input ref={bgInput} type="file" accept="image/*" className="hidden"
+              onChange={(e) => { void pickBg(e.target.files?.[0]); e.target.value = ""; }} />
+            <button type="button" onClick={() => { setPicking(true); bgInput.current?.click(); }}
+              className="rounded-full bg-white/15 px-3 py-1.5 font-semibold backdrop-blur transition-colors hover:bg-white/25">
+              {myBg ? "Change photo" : "Use my photo"}
+            </button>
+            {myBg && <button type="button" onClick={clearBg} className="rounded-full px-2 py-1.5 opacity-70 transition-opacity hover:opacity-100">Reset</button>}
+          </div>
+        )}
+        {card === "pnl" && !myBg && pnlBg && (
+          // The licences ask for credit wherever the photo is shown.
+          <a href={pnlBg.href} target="_blank" rel="noopener noreferrer" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}
+            className="absolute bottom-14 right-5 z-20 text-[10px] opacity-55 transition-opacity hover:opacity-90">Photo: {pnlBg.credit}</a>
         )}
 
         {/* progress */}

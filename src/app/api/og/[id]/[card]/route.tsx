@@ -183,9 +183,9 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/og/[id]/[card]"
   const c: Content = valid ? content(s, card, rarity) : { kicker: "Wrapped Onchain", big: "Your onchain year, wrapped.", sub: "Paste any Solana wallet." };
   const t = CARD_THEME[valid ? card : "summary"];
   // Background art for the PnL card (see lib/backgrounds.ts). Read from disk; a missing file just means no art.
-  const bgPath = valid && card === "pnl" ? pnlBackground(s.archetype.title) : null;
-  const bgArt = bgPath ? await readFile(join(process.cwd(), "public", bgPath.replace(/^\//, "")))
-    .then((b) => `data:image/${bgPath.endsWith(".png") ? "png" : bgPath.endsWith(".webp") ? "webp" : "jpeg"};base64,${b.toString("base64")}`).catch(() => null) : null;
+  const bg = valid && card === "pnl" ? pnlBackground(s.archetype.title) : null;
+  const bgArt = bg ? await readFile(join(process.cwd(), "public", bg.src.replace(/^\//, "")))
+    .then((b) => `data:image/${bg.src.endsWith(".png") ? "png" : bg.src.endsWith(".webp") ? "webp" : "jpeg"};base64,${b.toString("base64")}`).catch(() => null) : null;
   const bigSize = c.big.length > 120 ? 40 : c.big.length > 60 ? 48 : c.big.length > 28 ? 64 : c.big.length > 18 ? 84 : 112;
 
   return new ImageResponse(
@@ -196,6 +196,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/og/[id]/[card]"
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={bgArt} width={760} height={H} alt="" style={{ objectFit: "cover", width: 760, height: H }} />
             <div style={{ position: "absolute", left: 0, top: 0, width: 760, height: H, display: "flex", backgroundImage: `linear-gradient(90deg, ${rgba(t.bg, 1)} 0%, ${rgba(t.bg, 0.6)} 40%, ${rgba(t.bg, 0.1)} 100%)` }} />
+            <div style={{ position: "absolute", right: 72, top: 120, display: "flex", fontSize: 16, opacity: 0.6 }}>Photo: {bg!.credit}</div>
           </div>
         )}
         {/* Satori clips blur() to a box, so the glows are radial gradients instead. */}

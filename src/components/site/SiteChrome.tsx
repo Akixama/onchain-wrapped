@@ -11,6 +11,7 @@ const NAV: [string, string][] = [
   ["/", "Wrap"],
   ["/examples", "Examples"],
   ["/pump", "Pump.fun"],
+  ["/runners", "2026 runners"],
   ["/achievements", "Achievements"],
   ["/how", "How it works"],
 ];
