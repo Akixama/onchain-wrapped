@@ -43,7 +43,7 @@ export function publicJob(job: Job): PublicJob {
     const old = s.meta.chain !== "elysium";
     pub.stats = {
       ...s,
-      meta: { ...s.meta, chain: "elysium", notes: [...new Set([...(s.meta.notes ?? []), "Elysium USD values are estimates. Missing spot prices do not prove a token is dead; rug and HYPE hold-comparison cards are omitted."])] },
+      meta: { ...s.meta, chain: "elysium", notes: old ? [...new Set([...(s.meta.notes ?? []), "Elysium USD values are estimates. Missing spot prices do not prove a token is dead; rug and HYPE hold-comparison cards are omitted."])] : s.meta.notes },
       rugs: { count: 0, lostUsd: 0, tokens: [], dodged: 0, dodgedTokens: [] },
       percentile: { activity: null },
       ...(old ? { roast: undefined } : {}),
