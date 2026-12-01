@@ -352,7 +352,7 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
 
         <AnimatePresence>
           {sheet && <ShareSheet onClose={() => setSheet(false)} url={url} text={shareText(s, card)} image={`/api/og/${id}/${card}`} />}
-          {compare && <CompareSheet onClose={() => setCompare(false)} myId={id} timeframe={s.meta.timeframe} />}
+          {compare && <CompareSheet onClose={() => setCompare(false)} myId={id} timeframe={s.meta.timeframe} chain={s.meta.chain ?? "solana"} />}
         </AnimatePresence>
       </div>
       <button aria-label="Next card" onClick={() => go(1)} disabled={i === cards.length - 1}
@@ -416,7 +416,9 @@ function ShareSheet({ onClose, url, text, image }: { onClose: () => void; url: s
 }
 
 /** Ask for a friend's wallet, start their lookup (same period), then open the head-to-head page. */
-function CompareSheet({ onClose, myId, timeframe }: { onClose: () => void; myId: string; timeframe: string }) {
+function CompareSheet({ onClose, myId, timeframe, chain }: { onClose: () => void; myId: string; timeframe: string; chain: "solana" | "elysium" }) {
+  // Same chain as this story: an Elysium Wrapped compares against another Elysium wallet.
+  const ely = chain === "elysium";
   const router = useRouter();
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -426,7 +428,7 @@ function CompareSheet({ onClose, myId, timeframe }: { onClose: () => void; myId:
     setBusy(true);
     setError("");
     try {
-      const r = await fetch("/api/wrapped", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: input.trim(), timeframe }) });
+      const r = await fetch("/api/wrapped", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ input: input.trim(), timeframe, chain }) });
       const j = await r.json();
       if (!r.ok || !j.id) throw new Error(j.error ?? "Couldn't start that lookup.");
       router.push(`/vs/${myId}/${j.id}`);
@@ -446,8 +448,8 @@ function CompareSheet({ onClose, myId, timeframe }: { onClose: () => void; myId:
       >
         <div className="mx-auto h-1 w-10 rounded-full bg-white/30" />
         <div className="font-display text-xl font-bold">Compare with a friend</div>
-        <p className="text-sm opacity-70">{EVM_ENABLED ? "Paste their wallet, ENS or .sol name." : "Paste their Solana wallet or .sol name."} Same period as yours.</p>
-        <input autoFocus value={input} onChange={(e) => setInput(e.target.value)} placeholder={EVM_ENABLED ? "0x… · name.eth · name.sol · Solana address" : "Solana address or name.sol"}
+        <p className="text-sm opacity-70">{ely ? "Paste their Elysium 0x wallet." : EVM_ENABLED ? "Paste their wallet, ENS or .sol name." : "Paste their Solana wallet or .sol name."} Same period as yours.</p>
+        <input autoFocus value={input} onChange={(e) => setInput(e.target.value)} placeholder={ely ? "Elysium 0x address" : EVM_ENABLED ? "0x… · name.eth · name.sol · Solana address" : "Solana address or name.sol"}
           className="w-full rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3.5 text-base outline-none focus:border-white/40" spellCheck={false} autoCapitalize="off" autoCorrect="off" />
         {error && <p className="text-sm text-red-300">{error}</p>}
         <button type="submit" disabled={busy || !input.trim()} className="w-full rounded-2xl bg-white py-3.5 font-display font-bold text-black disabled:opacity-50">
