@@ -1,9 +1,10 @@
-// Builds src/data/runners-2026.json: coins launched in 2026 whose peak market cap landed between
+// Scans for src/data/runners-2026.json (writes out/runners-scan.json; merge checked coins by hand): coins launched in 2026 whose peak market cap landed between
 // $50M and $500M, for Solana and Elysium. Peak market cap = all-time-high price x total supply (FDV),
 // from CoinGecko. Launch = the coin's first trading pair (DexScreener) or, failing that, its first
 // CoinGecko price. Lore is added by hand in src/data/runners-lore.ts, with sources.
 //   npx tsx scripts/runners.mts
 import { writeFileSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 
 const CG = "https://api.coingecko.com/api/v3";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -40,9 +41,14 @@ for (const [cat, chain] of CATS) {
   }
 }
 
-const LO = 50e6, HI = 500e6;
+// Peak-market-cap range per chain. Elysium is young (mainnet Nov 2026), so its range is smaller.
+const BANDS = { solana: [50e6, 500e6], elysium: [1e6, 30e6] } as const;
+const NOT_A_LAUNCH = /\b(wrapped|staked|usd[ct]?|bridged)\b/i; // wrapped majors, staking tokens, stablecoins
 const peak = (m: Market) => (m.ath ?? 0) * (m.total_supply || m.max_supply || 0);
-const inBand = [...markets.values()].filter((m) => { const p = peak(m); return p >= LO * 0.9 && p <= HI * 1.1; });
+const inBand = [...markets.values()].filter((m) => {
+  const p = peak(m), [lo, hi] = BANDS[m.chain];
+  return !NOT_A_LAUNCH.test(m.name) && p >= lo * 0.9 && p <= hi * 1.1;
+});
 console.error("coins seen", markets.size, "peak in ~band", inBand.length);
 
 // Contract addresses
@@ -81,8 +87,8 @@ for (const m of inBand) {
   // The peak must come after the launch and inside 2026; otherwise the "launch" is just a newer pair of an older coin.
   const peakAt = m.ath_date ? Date.parse(m.ath_date) : null;
   if (!peakAt || new Date(peakAt).getUTCFullYear() !== 2026 || peakAt < launchedTs - 2 * 86_400_000) continue;
-  const p = peak(m);
-  if (p < LO || p > HI) continue;
+  const p = peak(m), [lo, hi] = BANDS[m.chain];
+  if (p < lo || p > hi) continue;
   out.push({
     id: m.id, chain: m.chain, symbol: m.symbol.toUpperCase(), name: m.name, image: m.image, address,
     launchedTs, launchSource, peakTs: m.ath_date ? Date.parse(m.ath_date) : null, athPrice: m.ath,
@@ -91,6 +97,8 @@ for (const m of inBand) {
   });
 }
 out.sort((a, b) => b.peakMc - a.peakMc);
-mkdirSync("src/data", { recursive: true });
-writeFileSync("src/data/runners-2026.json", JSON.stringify({ builtAt: new Date().toISOString(), band: [LO, HI], coins: out }, null, 2));
+// Written beside the live list, never over it: new coins are checked by hand before they go on the page.
+const dest = process.argv[2] ?? "out/runners-scan.json";
+mkdirSync(dirname(dest), { recursive: true });
+writeFileSync(dest, JSON.stringify({ builtAt: new Date().toISOString(), bands: BANDS, coins: out }, null, 2));
 console.log(out.length, "runners"); for (const c of out) console.log(c.chain, c.symbol, c.name, Math.round(c.peakMc / 1e6) + "M", new Date(c.launchedTs).toISOString().slice(0, 10), c.launchSource);
