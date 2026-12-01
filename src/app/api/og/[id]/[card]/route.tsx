@@ -180,7 +180,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/og/[id]/[card]"
   const card = (rawCard.replace(/\.png$/, "") as CardId) || "summary";
   const valid = s && (liveCards(s).includes(card) || pumpStoryCards(s).includes(card) || card === "summary");
   const rarity = valid && card === "achievements" ? await getRarity().then((r) => r.pct).catch(() => null) : null;
-  const c: Content = valid ? content(s, card, rarity) : { kicker: "Wrapped Onchain", big: "Your onchain year, wrapped.", sub: "Paste any Solana wallet." };
+  const c: Content = valid ? content(s, card, rarity) : { kicker: "Wrapped Onchain", big: "Your onchain year, wrapped.", sub: "Paste a Solana or Elysium wallet." };
   const t = CARD_THEME[valid ? card : "summary"];
   // Background art for the PnL card (see lib/backgrounds.ts). Read from disk; a missing file just means no art.
   const bg = valid && card === "pnl" ? pnlBackground(s.archetype.title) : null;

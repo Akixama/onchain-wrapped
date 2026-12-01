@@ -50,12 +50,12 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 pr-20 text-sm sm:grid-cols-[1fr_auto] sm:px-8 sm:pr-40">
         <div className="space-y-2">
           <Logo />
-          <p className="max-w-md text-fg-3">Your Solana trading year as a story. Read-only: we never ask for keys or signatures, and nothing here can move your funds.</p>
+          <p className="max-w-md text-fg-3">Your Solana or Elysium trading year as a story. Read-only: we never ask for keys or signatures, and nothing here can move your funds.</p>
         </div>
         <div className="grid grid-cols-2 gap-x-8 gap-y-2 text-fg-2">
           {NAV.map(([href, label]) => <Link key={href} href={href} className="transition-colors hover:text-fg">{label}</Link>)}
         </div>
-        <p className="font-mono text-xs text-fg-3 sm:col-span-2">wrappedonchain.com · Solana mainnet · numbers are estimates, not financial or tax advice</p>
+        <p className="font-mono text-xs text-fg-3 sm:col-span-2">wrappedonchain.com · Solana and Elysium mainnet · numbers are estimates, not financial or tax advice</p>
       </div>
     </footer>
   );

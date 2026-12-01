@@ -7,7 +7,7 @@ import { PageHero, SectionTitle, SiteFooter, SiteHeader } from "@/components/sit
 import { ACHIEVEMENTS, RARITY_MIN_WALLETS } from "@/lib/achievements-catalog";
 import { getRarity } from "@/lib/rarity";
 
-export const metadata: Metadata = { title: "Achievements · Wrapped Onchain", description: "Every badge a Solana trading year can earn, and how rare each one is." };
+export const metadata: Metadata = { title: "Achievements · Wrapped Onchain", description: "Every badge a Solana or Elysium trading year can earn, and how rare each one is." };
 
 async function Counted() {
   const r = await getRarity().catch(() => ({ total: 0, pct: null }));
