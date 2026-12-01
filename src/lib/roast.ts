@@ -27,7 +27,7 @@ export function factSheet(s: WrappedStats): string {
   if (s.worstTrade) f.push(`Worst trade: $${s.worstTrade.symbol} ${usd(s.worstTrade.pnlUsd)}`);
   if (s.roundTrip) f.push(`Round trip: was up ${usd(s.roundTrip.peakGainUsd)} on $${s.roundTrip.symbol}, ended at ${usd(s.roundTrip.endedWithUsd, { sign: true })}`);
   if (s.paperHands) f.push(`Paper hands: sold $${s.paperHands.symbol}, missed ${usd(s.paperHands.missedUsd)} of upside`);
-  if (s.counterfactual.verdict === "should_have_held") f.push(`Just holding ${s.counterfactual.major} would have made ${usd(s.counterfactual.justHeldDiffUsd)} more`);
+  if (s.meta.chain !== "elysium" && s.counterfactual.verdict === "should_have_held") f.push(`Just holding ${s.counterfactual.major} would have made ${usd(s.counterfactual.justHeldDiffUsd)} more`);
   if (s.rugs.count) f.push(`Rugged coins held: ${s.rugs.count}`);
   if (s.sleep.peakHourCount) f.push(`Busiest trading hour (UTC): ${s.sleep.peakHourUtc}:00`);
   return f.join("\n");
@@ -80,7 +80,7 @@ export function cannedRoast(s: WrappedStats, seed: string): string {
   const m = (n: number) => usd(n);
   if (s.roundTrip) lines.push([s.roundTrip.peakGainUsd, `You were up ${m(s.roundTrip.peakGainUsd)} on $${s.roundTrip.symbol} and rode it all the way back down. Round trips are cheaper on airlines.`, s.roundTrip.symbol]);
   if (s.paperHands) lines.push([s.paperHands.missedUsd, `You sold $${s.paperHands.symbol} and it immediately ran. ${m(s.paperHands.missedUsd)} left on the table, tipped generously.`, s.paperHands.symbol]);
-  if (s.counterfactual.verdict === "should_have_held" && s.counterfactual.justHeldDiffUsd > 50)
+  if (s.meta.chain !== "elysium" && s.counterfactual.verdict === "should_have_held" && s.counterfactual.justHeldDiffUsd > 50)
     lines.push([s.counterfactual.justHeldDiffUsd, `Doing absolutely nothing with your ${s.counterfactual.major} would have beaten you by ${m(s.counterfactual.justHeldDiffUsd)}.`]);
   if (s.worstTrade) lines.push([-s.worstTrade.pnlUsd, `$${s.worstTrade.symbol} took ${m(-s.worstTrade.pnlUsd)} from you and didn't even say thanks.`, s.worstTrade.symbol]);
   if (s.rugs.count >= 3) lines.push([s.rugs.count * 50, `${s.rugs.count} coins you bought are now dead. You're not a trader, you're a pallbearer.`]);

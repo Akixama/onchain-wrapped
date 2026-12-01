@@ -36,6 +36,20 @@ export type PublicJob = Omit<Job, "inputs" | "wallets">;
 export function publicJob(job: Job): PublicJob {
   const { inputs, wallets, ...pub } = job;
   void inputs; void wallets;
+  // Previously saved Elysium stories treated missing token prices as proof of a rug.
+  // Keep shared links usable, but remove claims that the source data cannot establish.
+  if (job.chain === "elysium" && pub.stats) {
+    const s = pub.stats;
+    const old = s.meta.chain !== "elysium";
+    pub.stats = {
+      ...s,
+      meta: { ...s.meta, chain: "elysium", notes: [...new Set([...(s.meta.notes ?? []), "Elysium USD values are estimates. Missing spot prices do not prove a token is dead; rug and HYPE hold-comparison cards are omitted."])] },
+      rugs: { count: 0, lostUsd: 0, tokens: [], dodged: 0, dodgedTokens: [] },
+      percentile: { activity: null },
+      ...(old ? { roast: undefined } : {}),
+      cards: s.cards.filter((c) => c !== "rugs" && c !== "percentile" && c !== "counterfactual" && (!old || c !== "roast")),
+    };
+  }
   return pub;
 }
 
@@ -67,7 +81,7 @@ export const clearCheckpoint = (id: string) => clearBlob(`ckpt:${id}`);
 
 /** Same wallets + timeframe -> same result for RESULT_TTL_HOURS (never recompute twice). */
 export const lookupKey = (wallets: string[], timeframe: Timeframe, range?: DateRange, chain: WrappedChain = "solana") =>
-  createHash("sha1").update(`${chain}|${timeframe}${range ? `:${range.from}-${range.to}` : ""}|${[...wallets].sort().join(",")}`).digest("hex");
+  createHash("sha1").update(`${chain === "elysium" ? "elysium-v2" : chain}|${timeframe}${range ? `:${range.from}-${range.to}` : ""}|${[...wallets].sort().join(",")}`).digest("hex");
 
 export async function findRecent(key: string): Promise<Job | null> {
   const id = await kv().get(`idx:${key}`);

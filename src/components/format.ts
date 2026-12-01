@@ -262,15 +262,16 @@ export const CARD_THEME: Record<CardId, { bg: string; a: string; b: string; ink:
  * before the period (and coins moved to another wallet) are named separately: they aren't counted.
  */
 export function tradeMath(t: TradeCard, fmt: (n: number) => string = (n) => usd(n)): { main: string; notes: string[] } {
+  const estimate = t.chain === "elysium" ? "Est. " : "";
   if (t.knownProceedsUsd == null) {
     // Results made before the split was recorded: the totals would mix in uncounted sales.
     return t.partialHistory
-      ? { main: `Put in ${fmt(t.costUsd)}.`, notes: ["Some of this coin was bought before the period shown; only what was bought in it counts."] }
-      : { main: `Put in ${fmt(t.costUsd)}, took out ${fmt(t.proceedsUsd)}${t.holdingValueUsd >= 1 ? `, still holding ${fmt(t.holdingValueUsd)}` : ""}.`, notes: [] };
+      ? { main: `${estimate}put in ${fmt(t.costUsd)}.`, notes: ["Some of this coin was bought before the period shown; only what was bought in it counts."] }
+      : { main: `${estimate}put in ${fmt(t.costUsd)}, took out ${fmt(t.proceedsUsd)}${t.holdingValueUsd >= 1 ? `, still holding ${fmt(t.holdingValueUsd)}` : ""}.`, notes: [] };
   }
   const held = t.knownHoldingUsd ?? 0;
   const notes: string[] = [];
   if ((t.outsideProceedsUsd ?? 0) >= 1) notes.push(`Also sold ${fmt(t.outsideProceedsUsd!)} of $${t.symbol} bought before this period, not counted here.`);
   if ((t.movedCostUsd ?? 0) >= 1) notes.push(`${fmt(t.movedCostUsd!)} worth was moved to another wallet, not counted as a loss.`);
-  return { main: `Put in ${fmt(t.costUsd)}, got back ${fmt(t.knownProceedsUsd)}${held >= 1 ? `, still holding ${fmt(held)}` : ""}.`, notes };
+  return { main: `${estimate}put in ${fmt(t.costUsd)}, got back ${fmt(t.knownProceedsUsd)}${held >= 1 ? `, still holding ${fmt(held)}` : ""}.`, notes };
 }

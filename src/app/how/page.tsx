@@ -75,6 +75,7 @@ export default function How() {
             ))}
           </div>
         </section>
+        <p className="text-xs text-fg-3">Wrapped player music: <a className="underline underline-offset-2" href="https://ende.app/en/song/12866-happy-beats-business-moves-vol-1">Happy Beats &amp; Business Moves Vol. 1</a> by Sascha Ende, used under <a className="underline underline-offset-2" href="https://ende.app/en/standard-license">CC BY 4.0</a>.</p>
       </div>
       <SiteFooter />
       <TipFab />

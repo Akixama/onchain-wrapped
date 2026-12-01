@@ -61,6 +61,7 @@ export interface TradeChart {
 export interface WrappedStats {
   meta: {
     wallets: string[];
+    chain?: "solana" | "elysium";
     /** Data-quality notes to show under the story ("filled 18 missing txs"). */
     notes?: string[];
     /** address -> ENS / SNS name the user typed */
@@ -164,7 +165,7 @@ export function storyCards(s: Omit<WrappedStats, "cards">): CardId[] {
     ["pumpYear", (s.pumpfun?.coins ?? 0) >= 3],
     ["pumpGrad", (s.pumpfun?.coins ?? 0) >= 3 && (s.pumpfun!.graduated + s.pumpfun!.neverGraduated) >= 3],
     ["pumpBest", (s.pumpfun?.coins ?? 0) >= 3 && !!(s.pumpfun!.best || s.pumpfun!.worst)],
-    ["counterfactual", s.overview.totalTrades > 0 && Math.abs(s.counterfactual.justHeldDiffUsd) >= 5],
+    ["counterfactual", s.meta.chain !== "elysium" && s.overview.totalTrades > 0 && Math.abs(s.counterfactual.justHeldDiffUsd) >= 5],
     ["appFees", (s.appFees?.totalUsd ?? 0) >= 1 && (s.appFees?.coverage ?? 0) >= 0.8],
     ["gas", s.gas.totalUsd >= 1],
     ["rugs", s.rugs.count + s.rugs.dodged > 0],
@@ -338,6 +339,7 @@ export function computeStats(input: {
   // Rugs: bought it, it's now worth ~nothing or has no liquidity left.
   const rugged = closedish.filter(
     (p) =>
+      p.chain !== "elysium" && // no reliable Elysium liquidity/spot-price feed: a missing price is not proof a coin died
       p.costIn >= 10 &&
       (p.currentPrice === 0 || (p.liquidityUsd !== undefined && p.liquidityUsd < 1000) || (p.peakPrice > 0 && p.currentPrice < p.peakPrice * 0.05)),
   );
@@ -365,6 +367,7 @@ export function computeStats(input: {
   return {
     meta: {
       wallets: input.wallets,
+      chain: input.chain,
       timeframe: input.timeframe,
       fromTs: input.fromTs,
       toTs: now,

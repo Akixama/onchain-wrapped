@@ -181,7 +181,7 @@ export async function runJob(id: string) {
     void save({ ...job }).catch(() => {});
     const [roast, pct] = await Promise.all([
       makeRoast(stats, job.id),
-      rankActivity(job.id, stats.overview.totalTrades).catch(() => null),
+      job.chain === "elysium" ? Promise.resolve(null) : rankActivity(job.id, stats.overview.totalTrades).catch(() => null),
       recordAchievements(stats.meta.wallets, stats.achievements?.earned.map((e) => e.id) ?? []).catch(() => {}),
     ]);
     stats.roast = roast;

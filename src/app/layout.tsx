@@ -34,8 +34,8 @@ const mono = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: "Wrapped Onchain · your Solana trading year, wrapped",
-  description: "Paste any Solana wallet and get a swipeable story of your onchain trading life. Best trade, worst trade, round trips, gas burned and more.",
+  title: "Wrapped Onchain · your trading year, wrapped",
+  description: "Paste a Solana or Kinetiq Elysium wallet and get a swipeable story of your onchain trading life. Trade figures are estimates from public data.",
   openGraph: { images: [{ url: "/api/og/home/summary", width: 1200, height: 630 }] },
   twitter: { card: "summary_large_image" },
 };

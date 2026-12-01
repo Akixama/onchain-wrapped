@@ -98,6 +98,14 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
       ))}
     </div>
   );
+  const chainInfo = chain === "elysium" && !lockView && (
+    <div className="rounded-xl border border-[rgb(201_162_245/0.25)] bg-[rgb(201_162_245/0.07)] px-4 py-3 text-left text-sm leading-6 text-fg-2">
+      <p className="font-display font-semibold text-fg">Kinetiq Elysium</p>
+      <p>An EVM chain with HYPE for gas. Mainnet chain ID: <span className="font-mono text-fg">99901</span>.</p>
+      <p className="mt-1 text-xs leading-5">Your Wrapped reads transfers and transaction fees from Bitquery. Swaps are inferred from token flows; dollar values are estimates. Some small tokens have no reliable price or chart.</p>
+      <a href="https://elysium.kinetiq.xyz/docs/connecting-to-elysium" target="_blank" rel="noreferrer" className="mt-1 inline-block text-xs text-accent-ink underline underline-offset-2">About the network ↗</a>
+    </div>
+  );
   const label = busy || navigating ? "Starting…" : hero
     ? (chain === "solana" && view === "pump" ? "Wrap my pump.fun" : "Wrap it")
     : (chain === "solana" && view === "pump" ? "Wrap my pump.fun " : "Wrap my ") + (timeframe === "12m" ? "year" : timeframe === "custom" ? "dates" : TIMEFRAME_LABEL[timeframe].toLowerCase());
@@ -193,6 +201,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
     return (
       <form onSubmit={submit} className="space-y-3">
         {chainToggle}
+        {chainInfo}
         <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-line bg-ink-2/85 p-1.5 backdrop-blur transition-colors duration-150 focus-within:border-[rgb(201_162_245/0.5)]">
           {chips}
           {input}
@@ -209,6 +218,7 @@ export function LandingForm({ variant = "full", initialView = "all", lockView = 
   return (
     <form onSubmit={submit} className="space-y-3">
       {chainToggle}
+      {chainInfo}
       {viewToggle}
       <div className="rounded-xl border border-line bg-ink-2 transition-colors duration-150 focus-within:border-[rgb(201_162_245/0.5)]">
         {chips}

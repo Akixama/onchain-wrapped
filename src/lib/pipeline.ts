@@ -210,6 +210,7 @@ export async function analyze(a: AnalyzeInput): Promise<WrappedStats> {
   const { events, resolved, sinceTs, coverageStart, truncated, cap } = a;
   const wallets = resolved.map((w) => w.address);
   const notes = [...new Set(a.notes ?? [])];
+  if (a.chain === "elysium") notes.push("Elysium dollar values use indexed transfer prices and market data. Missing spot prices do not prove a token is dead, so rug and HYPE hold-comparison cards are omitted.");
   const now = Math.floor(Date.now() / 1000);
   a.onStage?.("pricing", "Looking up prices");
   const pb = await buildPriceBook(events, sinceTs, a.providerPrices ?? {}, 25, a.knownPrices);

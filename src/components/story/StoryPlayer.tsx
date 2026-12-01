@@ -1,5 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "motion/react";
+import { Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { TipJar } from "../TipJar";
 import { useRouter } from "next/navigation";
@@ -72,6 +73,21 @@ function readyPing(ok: boolean) {
 }
 
 function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFull }: { id: string; s: WrappedStats; startCard?: string; ngnRate: number | null; siteUrl: string; rarity: Record<string, number> | null; pump?: boolean; onFull?: () => void }) {
+  const music = useRef<HTMLAudioElement>(null);
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  useEffect(() => {
+    const audio = music.current;
+    if (!audio) return;
+    audio.volume = 0.25;
+    void audio.play().then(() => setMusicPlaying(true), () => setMusicPlaying(false));
+    return () => { audio.pause(); };
+  }, []);
+  const toggleMusic = () => {
+    const audio = music.current;
+    if (!audio) return;
+    if (audio.paused) void audio.play().then(() => setMusicPlaying(true), () => setMusicPlaying(false));
+    else { audio.pause(); setMusicPlaying(false); }
+  };
   // "Your guesses vs reality" goes right after the bottom line, if they played the waiting-screen game here.
   const [guessed, setGuessed] = useState(false);
   useEffect(() => { const t = setTimeout(() => setGuessed(hasGuesses(loadGuesses(id))), 0); return () => clearTimeout(t); }, [id]);
@@ -148,6 +164,7 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
 
   return (
     <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-black sm:p-3">
+      <audio ref={music} src="/music/happy-beats-business-moves-vol-1.mp3" loop preload="auto" onPlay={() => setMusicPlaying(true)} onPause={() => setMusicPlaying(false)} />
       {/* Desktop: the card's colours glow behind the frame instead of a flat black page. */}
       <div className="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden style={{ background: `radial-gradient(60% 70% at 30% 30%, ${theme.a}22, transparent 70%), radial-gradient(50% 60% at 75% 75%, ${theme.b}18, transparent 70%), #050507`, transition: "background 600ms ease" }} />
       <button aria-label="Previous card" onClick={() => go(-1)} disabled={i === 0}
@@ -176,6 +193,10 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
         <div className="absolute inset-x-0 top-6 z-20 flex items-center justify-between px-4 pt-2">
           <Link href="/" className="inline-flex items-center gap-1.5 font-display text-sm font-bold tracking-tight opacity-90">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo-48.png" alt="" width={20} height={20} className="h-5 w-5" />Wrapped <span className="opacity-60">Onchain</span></Link>
           <div className="flex items-center gap-2">
+            <button type="button" aria-label={musicPlaying ? "Pause music" : "Play music"} aria-pressed={musicPlaying} onClick={toggleMusic} title="Happy Beats & Business Moves Vol. 1 by Sascha Ende"
+              className="grid h-8 w-8 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white/25">
+              {musicPlaying ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+            </button>
             <button aria-label="Share this card" onClick={() => setSheet(true)} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold backdrop-blur hover:bg-white/25">Share</button>
             <Link href="/" aria-label="Close" className="grid h-8 w-8 place-items-center rounded-full bg-white/15 text-sm backdrop-blur hover:bg-white/25">✕</Link>
           </div>

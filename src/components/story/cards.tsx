@@ -91,7 +91,7 @@ function Levels({ t }: { t: TradeCard }) {
   const chartPeak = typeof loaded === "object" ? heldPeak(t, loaded.candles) : null;
   const peak = Math.max(t.peakPrice, t.avgEntry, chartPeak ?? 0);
   const cells: [string, string][] = [[`Entry${tag}`, capOrPrice(t.avgEntry, sup)]];
-  if (t.peakPrice > 0 || chartPeak) cells.push([`Peak${tag}`, capOrPrice(peak, sup)]);
+  if (t.peakPrice > 0 || chartPeak) cells.push([`${t.chain === "elysium" && !chartPeak ? "Best fill" : "Peak"}${tag}`, capOrPrice(peak, sup)]);
   cells.push(t.avgExit ? [`Exit${tag}`, capOrPrice(t.avgExit, sup)] : ["Now", t.holdingValueUsd > 0 ? "holding" : "—"]);
   return (
     <motion.div variants={rise} className="grid grid-cols-3 gap-2">
@@ -115,6 +115,15 @@ const TradeStory = ({ t }: { t: TradeCard }) => (
     <Line className="text-[15px] opacity-80">
       {(() => { const m = tradeMath(t, (n) => money(n)); return [m.main, ...m.notes].join(" "); })()}
     </Line>
+    {t.chain === "elysium" && t.fills?.some((f) => f.sig) && (
+      <Line className="flex flex-wrap gap-x-4 gap-y-1 text-xs opacity-70">
+        {t.fills.filter((f) => f.sig).map((f, i) => (
+          <a key={`${f.sig}-${i}`} href={`https://elysium.kinetiq.xyz/explorer/transaction/${f.sig}`} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            {f.side === "buy" ? "Buy" : "Sell"} transaction ↗
+          </a>
+        ))}
+      </Line>
+    )}
   </Body>
 );
 
