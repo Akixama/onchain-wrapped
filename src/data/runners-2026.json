@@ -140,6 +140,84 @@
       "nowMc": 34094,
       "pumpfun": true,
       "bonk": false
+    },
+    {
+      "id": "liquidv",
+      "chain": "elysium",
+      "symbol": "LIQUIDV",
+      "name": "LiquidV",
+      "image": "https://coin-images.coingecko.com/coins/images/102180414/large/liquidv.jpg?1795576330",
+      "address": "0xd12609ddb1cd18280c7c14fb2cb5091cfea37f2d",
+      "launchedTs": 1795575600000,
+      "launchSource": "coingecko-first-price",
+      "peakTs": 1795968960000,
+      "athPrice": 0.00432865,
+      "supply": 995952187.0324525,
+      "peakMc": 4311128,
+      "nowMc": 2824751,
+      "pumpfun": false,
+      "bonk": false
+    },
+    {
+      "id": "pocket-perps",
+      "chain": "elysium",
+      "symbol": "POCKET",
+      "name": "Pocket Perps",
+      "image": "https://coin-images.coingecko.com/coins/images/102180260/large/pocketperps.jpg?1794550726",
+      "address": "0xf0394d1e25be152c9746791f5da3b287743f0e52",
+      "launchedTs": 1794549600000,
+      "launchSource": "coingecko-first-price",
+      "peakTs": 1796100080000,
+      "athPrice": 0.0037026,
+      "supply": 1000000000.0,
+      "peakMc": 3702600,
+      "nowMc": 3135534,
+      "pumpfun": false,
+      "bonk": false
+    },
+    {
+      "id": "hyper-intelligence",
+      "chain": "elysium",
+      "symbol": "HI",
+      "name": "Hyper Intelligence",
+      "image": "https://coin-images.coingecko.com/coins/images/102180420/large/hyperintellgience.jpg?1795580924",
+      "address": "0xc75f783646739542c1e3680fd64424a0c4088d69",
+      "launchedTs": 1795579200000,
+      "launchSource": "coingecko-first-price",
+      "peakTs": 1795996740000,
+      "athPrice": 0.00192781,
+      "supply": 1000000000.0,
+      "peakMc": 1927810,
+      "nowMc": 1796162,
+      "pumpfun": false,
+      "bonk": false
+    },
+    {
+      "id": "numpay",
+      "chain": "elysium",
+      "symbol": "NUM",
+      "name": "Numpay",
+      "image": "https://coin-images.coingecko.com/coins/images/102180415/large/numpay.jpg?1795576590",
+      "address": "0xe9c952cd198ff412113a465d34ff2c233f6f4ca1",
+      "launchedTs": 1795579200000,
+      "launchSource": "coingecko-first-price",
+      "peakTs": 1795787080000,
+      "athPrice": 0.00101943,
+      "supply": 995585773.0237707,
+      "peakMc": 1014930,
+      "nowMc": 796438,
+      "pumpfun": false,
+      "bonk": false
     }
-  ]
+  ],
+  "bands": {
+    "solana": [
+      50000000.0,
+      500000000.0
+    ],
+    "elysium": [
+      1000000.0,
+      30000000.0
+    ]
+  }
 }

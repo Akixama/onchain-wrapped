@@ -6,7 +6,7 @@ import { RUNNER_LORE } from "@/data/runners-lore";
 
 export const metadata: Metadata = {
   title: "The $50M–$500M runners of 2026 · Wrapped Onchain",
-  description: "Solana and Elysium coins launched in 2026 that peaked between $50M and $500M, ranked by peak market cap.",
+  description: "Solana coins launched in 2026 that peaked between $50M and $500M, and Elysium coins that peaked between $1M and $30M, ranked by peak market cap.",
 };
 
 type Runner = (typeof data.coins)[number];
@@ -72,11 +72,13 @@ function Tile({ k, v, sub }: { k: string; v: string; sub?: string }) {
   );
 }
 
+const BAND = { solana: "$50M and $500M", elysium: "$1M and $30M" } as const;
+
 function Board({ chain, title, empty }: { chain: "solana" | "elysium"; title: string; empty: string }) {
   const list = data.coins.filter((c) => c.chain === chain);
   return (
     <section id={chain} className="scroll-mt-20 space-y-6">
-      <SectionTitle sub={`${list.length} coin${list.length === 1 ? "" : "s"} launched in 2026 that peaked between $50M and $500M.`}>{title}</SectionTitle>
+      <SectionTitle sub={`${list.length} coin${list.length === 1 ? "" : "s"} launched in 2026 that peaked between ${BAND[chain]}.`}>{title}</SectionTitle>
       {list.length ? list.map((r, i) => <Card key={r.id} r={r} rank={i + 1} />) : <p className="text-fg-2">{empty}</p>}
     </section>
   );
@@ -88,7 +90,7 @@ export default function Runners() {
     <main className="min-h-[100dvh] bg-ink-1 text-fg">
       <SiteHeader />
       <PageHero title={<>The $50M–$500M<br />runners of 2026.</>}
-        sub={`Coins launched this year on Solana and Elysium that peaked between $50M and $500M, ranked by peak market cap. Updated ${built}.`}>
+        sub={`Coins launched this year that peaked between $50M and $500M on Solana, and between $1M and $30M on Elysium, ranked by peak market cap. Updated ${built}.`}>
         <div className="flex flex-wrap gap-2">
           <a href="#solana" className="rounded-lg bg-fg px-4 py-2 text-sm font-medium text-ink-0 transition-colors hover:bg-white">Solana</a>
           <a href="#elysium" className="rounded-lg border border-line bg-ink-2 px-4 py-2 text-sm font-medium transition-colors hover:bg-ink-3">Elysium</a>
@@ -97,11 +99,10 @@ export default function Runners() {
       <div className="mx-auto max-w-6xl space-y-20 px-4 py-16 sm:px-8 sm:py-24">
         <div className="rounded-2xl border border-dashed border-[rgb(238_240_245/0.2)] p-5 text-sm text-fg-2">
           <b className="text-fg">Read the number carefully:</b> peak market cap here is the all-time-high price times the coin&apos;s total supply
-          (fully diluted), from CoinGecko. Sites that count only circulating supply show lower numbers. Launch is the coin&apos;s first trading
-          pair. Only coins CoinGecko lists are included, so very new or unlisted coins can be missing. Market data, not financial advice.
+          (fully diluted), from CoinGecko. Sites that count only circulating supply show lower numbers. Launch is the coin&apos;s first trading pair (on Elysium, its first CoinGecko price). Only coins CoinGecko lists are included, so very new or unlisted coins can be missing. Market data, not financial advice.
         </div>
         <Board chain="solana" title="Solana." empty="No Solana coins in range yet." />
-        <Board chain="elysium" title="Elysium." empty="Elysium mainnet went live in November 2026. No coin on it has peaked between $50M and $500M yet; this list fills in as they do." />
+        <Board chain="elysium" title="Elysium." empty="No Elysium coin has peaked between $1M and $30M yet." />
       </div>
       <SiteFooter />
       <TipFab />
