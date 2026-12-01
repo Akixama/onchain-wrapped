@@ -36,6 +36,8 @@ export type PublicJob = Omit<Job, "inputs" | "wallets">;
 export function publicJob(job: Job): PublicJob {
   const { inputs, wallets, ...pub } = job;
   void inputs; void wallets;
+  // The coin list can be thousands of rows: it lives in its own record and loads only on /w/[id]/coins.
+  if (pub.stats?.coinRoll) pub.stats = { ...pub.stats, coinRoll: undefined };
   // Previously saved Elysium stories treated missing token prices as proof of a rug.
   // Keep shared links usable, but remove claims that the source data cannot establish.
   if (job.chain === "elysium" && pub.stats) {
@@ -76,6 +78,15 @@ export async function putJob(job: Job) {
 
 // ---------- Saved progress between parts of a big lookup (kept for a day) ----------
 export const saveCheckpoint = (id: string, data: unknown) => saveBlob(`ckpt:${id}`, data, DAY);
+// ---------- The coin list ("every coin in your story"), kept apart from the story itself ----------
+export type CoinRollEntry = NonNullable<WrappedStats["coinRoll"]>[number];
+export const saveCoins = (id: string, coins: CoinRollEntry[], demo?: boolean) =>
+  saveBlob(`coins:${id}`, coins, demo ? 10 * 365 * DAY : keepDays() * DAY);
+/** Saved list, or (results saved before the split) the copy still inside the stats. */
+export async function loadCoins(job: Job): Promise<CoinRollEntry[] | null> {
+  return (await loadBlob<CoinRollEntry[]>(`coins:${job.id}`).catch(() => null)) ?? job.stats?.coinRoll ?? null;
+}
+
 export const loadCheckpoint = <T>(id: string) => loadBlob<T>(`ckpt:${id}`);
 export const clearCheckpoint = (id: string) => clearBlob(`ckpt:${id}`);
 

@@ -9,7 +9,7 @@ import { runWrapped, type FetchSlots, type Timeframe } from "./pipeline";
 import { makeRoast } from "./roast";
 import { recordAchievements } from "./rarity";
 import { recordWrap } from "./sitestats";
-import { clearCheckpoint, findRecent, getJob, loadCheckpoint, lookupKey, newId, putJob, rememberKey, saveCheckpoint, type Job } from "./store";
+import { clearCheckpoint, findRecent, getJob, loadCheckpoint, lookupKey, newId, putJob, rememberKey, saveCheckpoint, saveCoins, type Job } from "./store";
 import { kv } from "./infra/kv";
 import { liveZerionKey } from "./chains/zerion-keys";
 import { siteUrl } from "./site";
@@ -187,6 +187,12 @@ export async function runJob(id: string) {
     stats.roast = roast;
     stats.percentile.activity = pct;
     stats.cards = storyCards(stats);
+    // Thousands of coins would ride along with every story view: save the list on its own.
+    if (stats.coinRoll) {
+      const roll = stats.coinRoll;
+      const saved = await saveCoins(job.id, roll, job.demo).then(() => true, () => false);
+      if (saved) delete stats.coinRoll;
+    }
     job.stats = stats;
     job.status = "done";
     job.progress = { stage: "done", message: "Done", fetched: job.progress?.fetched ?? 0 };

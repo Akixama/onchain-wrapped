@@ -5,6 +5,7 @@ import type { WrappedStats } from "@/lib/engine/stats";
 import { CHAIN_NAME, usd } from "./format";
 
 type Coin = NonNullable<WrappedStats["coinRoll"]>[number];
+const PAGE = 150; // big wallets have thousands of coins: draw them a page at a time
 
 function explorer(chain: string, address: string): string | null {
   if (chain === "elysium") return `https://elysium.kinetiq.xyz/explorer/address/${address}`;
@@ -14,6 +15,7 @@ function explorer(chain: string, address: string): string | null {
 
 export function CoinRoll({ coins }: { coins: Coin[] }) {
   const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(PAGE);
   const shown = useMemo(() => coins.filter((coin) =>
     `${coin.symbol} ${coin.address} ${CHAIN_NAME[coin.chain] ?? coin.chain}`.toLowerCase().includes(query.trim().toLowerCase())), [coins, query]);
   return (
@@ -27,11 +29,11 @@ export function CoinRoll({ coins }: { coins: Coin[] }) {
       </div>
       <label className="block text-sm text-fg-2">
         Find a token
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Symbol or contract address"
+        <input value={query} onChange={(event) => { setQuery(event.target.value); setLimit(PAGE); }} placeholder="Symbol or contract address"
           className="mt-2 w-full rounded-xl border border-line bg-ink-2 px-4 py-3 text-fg outline-none focus:border-fg-3" />
       </label>
       <div className="divide-y divide-line rounded-2xl border border-line bg-ink-2">
-        {shown.map((coin) => {
+        {shown.slice(0, limit).map((coin) => {
           const href = explorer(coin.chain, coin.address);
           return <article key={`${coin.chain}:${coin.address}`} className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
             <div className="min-w-0">
@@ -49,6 +51,11 @@ export function CoinRoll({ coins }: { coins: Coin[] }) {
             </div>
           </article>;
         })}
+        {shown.length > limit && (
+          <button type="button" onClick={() => setLimit((n) => n + PAGE)} className="w-full p-4 text-sm text-fg-2 transition-colors hover:text-fg">
+            Show {Math.min(PAGE, shown.length - limit)} more of {shown.length - limit}
+          </button>
+        )}
         {shown.length === 0 && <p className="p-6 text-sm text-fg-2">No matching token in this Wrapped period. Check the chain, wallet, or contract address.</p>}
       </div>
       <p className="text-xs leading-5 text-fg-3">A missing token here is not proof you never owned it. This list covers the selected chain and period, and depends on indexed transfers and swap detection. Dollar results use estimated public prices.</p>

@@ -14,6 +14,7 @@ import { FitContent, stagger } from "./primitives";
 import { Loading } from "./Loading";
 import { hasGuesses, loadGuesses } from "../guesses";
 import { ChartJobContext } from "./TradeChart";
+import { pnlBackground } from "@/lib/backgrounds";
 
 const CARD_MS = 7000;
 const noopSubscribe = () => () => {};
@@ -75,18 +76,31 @@ function readyPing(ok: boolean) {
 function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFull }: { id: string; s: WrappedStats; startCard?: string; ngnRate: number | null; siteUrl: string; rarity: Record<string, number> | null; pump?: boolean; onFull?: () => void }) {
   const music = useRef<HTMLAudioElement>(null);
   const [musicPlaying, setMusicPlaying] = useState(false);
+  // The track downloads only once the viewer interacts (first tap, swipe or key), never on page
+  // load: browsers block sound before that anyway, and people just glancing don't pay for the file.
+  // Muting is remembered on this device.
   useEffect(() => {
     const audio = music.current;
     if (!audio) return;
     audio.volume = 0.25;
-    void audio.play().then(() => setMusicPlaying(true), () => setMusicPlaying(false));
-    return () => { audio.pause(); };
+    let muted = false;
+    try { muted = localStorage.getItem("music:off") === "1"; } catch {}
+    const start = (e: Event) => {
+      if ((e.target as Element | null)?.closest?.("[data-music-toggle]")) return; // the button handles itself
+      stop();
+      if (!muted) void audio.play().catch(() => setMusicPlaying(false));
+    };
+    const stop = () => { window.removeEventListener("pointerdown", start); window.removeEventListener("keydown", start); };
+    window.addEventListener("pointerdown", start);
+    window.addEventListener("keydown", start);
+    return () => { stop(); audio.pause(); };
   }, []);
   const toggleMusic = () => {
     const audio = music.current;
     if (!audio) return;
-    if (audio.paused) void audio.play().then(() => setMusicPlaying(true), () => setMusicPlaying(false));
-    else { audio.pause(); setMusicPlaying(false); }
+    const remember = (off: boolean) => { try { if (off) localStorage.setItem("music:off", "1"); else localStorage.removeItem("music:off"); } catch {} };
+    if (audio.paused) { remember(false); void audio.play().catch(() => setMusicPlaying(false)); }
+    else { remember(true); audio.pause(); }
   };
   // "Your guesses vs reality" goes right after the bottom line, if they played the waiting-screen game here.
   const [guessed, setGuessed] = useState(false);
@@ -128,6 +142,7 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
   }, []);
   const card = cards[i];
   const theme = CARD_THEME[card];
+  const pnlBg = pnlBackground(s.archetype.title);
   const paused = held || sheet;
 
 
@@ -164,7 +179,7 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
 
   return (
     <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-black sm:p-3">
-      <audio ref={music} src="/music/happy-beats-business-moves-vol-1.mp3" loop preload="auto" onPlay={() => setMusicPlaying(true)} onPause={() => setMusicPlaying(false)} />
+      <audio ref={music} src="/music/happy-beats-business-moves-vol-1.mp3" loop preload="none" onPlay={() => setMusicPlaying(true)} onPause={() => setMusicPlaying(false)} />
       {/* Desktop: the card's colours glow behind the frame instead of a flat black page. */}
       <div className="pointer-events-none absolute inset-0 hidden sm:block" aria-hidden style={{ background: `radial-gradient(60% 70% at 30% 30%, ${theme.a}22, transparent 70%), radial-gradient(50% 60% at 75% 75%, ${theme.b}18, transparent 70%), #050507`, transition: "background 600ms ease" }} />
       <button aria-label="Previous card" onClick={() => go(-1)} disabled={i === 0}
@@ -174,6 +189,13 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
         style={{ background: theme.bg, color: theme.ink, transition: "background 600ms ease" }}
       >
         <Glow a={theme.a} b={theme.b} k={card} />
+        {card === "pnl" && pnlBg && (
+          <div className="pointer-events-none absolute inset-0" aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={pnlBg} alt="" className="h-full w-full object-cover object-[70%_30%]" />
+            <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, ${theme.bg} 0%, ${theme.bg}e6 38%, ${theme.bg}66 75%, ${theme.bg}33 100%), linear-gradient(0deg, ${theme.bg} 0%, transparent 45%)` }} />
+          </div>
+        )}
 
         {/* progress */}
         <div className="absolute inset-x-0 top-0 z-20 flex gap-1 px-3 pt-3">
@@ -191,9 +213,11 @@ function Story({ id, s, startCard, ngnRate, siteUrl, rarity, pump = false, onFul
           ))}
         </div>
         <div className="absolute inset-x-0 top-6 z-20 flex items-center justify-between px-4 pt-2">
-          <Link href="/" className="inline-flex items-center gap-1.5 font-display text-sm font-bold tracking-tight opacity-90">{/* eslint-disable-next-line @next/next/no-img-element */}<img src="/logo-48.png" alt="" width={20} height={20} className="h-5 w-5" />Wrapped <span className="opacity-60">Onchain</span></Link>
+          <Link href="/" className="inline-flex items-center gap-1.5 font-display text-sm font-bold tracking-tight opacity-90">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo-48.png" alt="" width={20} height={20} className="h-5 w-5" />Wrapped <span className="opacity-60">Onchain</span></Link>
           <div className="flex items-center gap-2">
-            <button type="button" aria-label={musicPlaying ? "Pause music" : "Play music"} aria-pressed={musicPlaying} onClick={toggleMusic} title="Happy Beats & Business Moves Vol. 1 by Sascha Ende"
+            <button type="button" data-music-toggle aria-label={musicPlaying ? "Pause music" : "Play music"} aria-pressed={musicPlaying} onClick={toggleMusic} title="Happy Beats & Business Moves Vol. 1 by Sascha Ende"
               className="grid h-8 w-8 place-items-center rounded-full bg-white/15 backdrop-blur hover:bg-white/25">
               {musicPlaying ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </button>

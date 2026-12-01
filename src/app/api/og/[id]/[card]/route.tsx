@@ -9,6 +9,7 @@ import { EVM_ENABLED } from "@/lib/site";
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS, TIER_LABEL } from "@/lib/achievements-catalog";
 import { liveCards, pumpStoryCards, rarestFirst } from "@/components/format";
 import { getRarity } from "@/lib/rarity";
+import { pnlBackground } from "@/lib/backgrounds";
 
 // Fonts are the same for every request: read once.
 const fontDir = join(process.cwd(), "assets", "fonts");
@@ -181,11 +182,22 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/og/[id]/[card]"
   const rarity = valid && card === "achievements" ? await getRarity().then((r) => r.pct).catch(() => null) : null;
   const c: Content = valid ? content(s, card, rarity) : { kicker: "Wrapped Onchain", big: "Your onchain year, wrapped.", sub: "Paste any Solana wallet." };
   const t = CARD_THEME[valid ? card : "summary"];
+  // Background art for the PnL card (see lib/backgrounds.ts). Read from disk; a missing file just means no art.
+  const bgPath = valid && card === "pnl" ? pnlBackground(s.archetype.title) : null;
+  const bgArt = bgPath ? await readFile(join(process.cwd(), "public", bgPath.replace(/^\//, "")))
+    .then((b) => `data:image/${bgPath.endsWith(".png") ? "png" : bgPath.endsWith(".webp") ? "webp" : "jpeg"};base64,${b.toString("base64")}`).catch(() => null) : null;
   const bigSize = c.big.length > 120 ? 40 : c.big.length > 60 ? 48 : c.big.length > 28 ? 64 : c.big.length > 18 ? 84 : 112;
 
   return new ImageResponse(
     (
       <div style={{ width: W, height: H, display: "flex", position: "relative", background: t.bg, color: t.ink, fontFamily: "Inter", overflow: "hidden" }}>
+        {bgArt && (
+          <div style={{ position: "absolute", right: 0, top: 0, width: 760, height: H, display: "flex" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={bgArt} width={760} height={H} alt="" style={{ objectFit: "cover", width: 760, height: H }} />
+            <div style={{ position: "absolute", left: 0, top: 0, width: 760, height: H, display: "flex", backgroundImage: `linear-gradient(90deg, ${rgba(t.bg, 1)} 0%, ${rgba(t.bg, 0.6)} 40%, ${rgba(t.bg, 0.1)} 100%)` }} />
+          </div>
+        )}
         {/* Satori clips blur() to a box, so the glows are radial gradients instead. */}
         <div style={{ position: "absolute", left: 0, top: 0, width: 1000, height: 760, display: "flex", backgroundImage: `radial-gradient(circle at 15% 10%, ${rgba(t.a, 0.55)} 0%, ${rgba(t.a, 0)} 60%)` }} />
         <div style={{ position: "absolute", left: 620, top: 160, width: 900, height: 900, display: "flex", backgroundImage: `radial-gradient(circle, ${rgba(t.b, 0.35)} 0%, ${rgba(t.b, 0)} 65%)` }} />
