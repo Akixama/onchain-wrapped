@@ -9,7 +9,9 @@ import { type PriceBook, priceAt } from "../prices/pricebook";
  * and it gives us an implied price for memecoins that no price API covers.
  */
 export function enrichEvents(events: UnifiedEvent[], pb: PriceBook): UnifiedEvent[] {
-  for (const e of events) {
+  // Last price this wallet traded each coin at (USD per unit), for coin-for-coin swaps below.
+  const lastPx = new Map<string, number>();
+  for (const e of [...events].sort((a, b) => a.timestamp - b.timestamp)) {
     for (const l of [...e.in, ...e.out]) l.token = canonicalToken(l.token);
     mergeSameToken(e);
 
@@ -49,6 +51,31 @@ export function enrichEvents(events: UnifiedEvent[], pb: PriceBook): UnifiedEven
         l.usd = p !== null ? p * l.amount : null;
       }
     }
+
+    // Coin-for-coin swap with no money side and no price feed (common on young chains like Elysium):
+    // value what was given up at the price this wallet last traded it for against money, and give
+    // what was received that same value. Left null when there's no such price: the PnL engine then
+    // treats it as unknown cost rather than $0.
+    if (e.type === "swap" && sumBase(e.in) === null && sumBase(e.out) === null) {
+      const priced = (legs: Leg[]) => legs.every((l) => l.usd !== null && l.usd > 0);
+      const valueOf = (legs: Leg[]) => {
+        let v = 0;
+        for (const l of legs) {
+          const p = l.usd !== null && l.usd > 0 ? l.usd / l.amount : lastPx.get(tokenKey(l.token));
+          if (!p) return null;
+          v += p * l.amount;
+        }
+        return v;
+      };
+      const [from, to] = priced(e.out) || valueOf(e.out) !== null ? [e.out, e.in] : [e.in, e.out];
+      const v = valueOf(from);
+      if (v !== null && v > 0) {
+        for (const l of from) if (!(l.usd && l.usd > 0)) l.usd = (lastPx.get(tokenKey(l.token)) ?? 0) * l.amount;
+        const unknown = to.filter((l) => !(l.usd && l.usd > 0));
+        for (const l of unknown) l.usd = v / unknown.length;
+      }
+    }
+    for (const l of [...e.in, ...e.out]) if (!isMoney(l.token) && l.usd !== null && l.usd > 0 && l.amount > 0) lastPx.set(tokenKey(l.token), l.usd / l.amount);
   }
   return events;
 }

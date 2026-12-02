@@ -115,6 +115,14 @@ export function runPnl(events: UnifiedEvent[], pb: PriceBook, opts: PnlOptions =
       const p = get(l.token, e.timestamp);
       const usd = l.usd ?? 0;
       const { cost, knownAmt } = dispose(p, l.amount);
+      // Given up in a swap nobody could price: we don't know what it fetched, so no gain or loss
+      // (it leaves like a transfer) instead of a "sold for $0" loss.
+      if (isTrade && l.usd === null) {
+        p.sentAwayKnown += knownAmt;
+        p.costMoved += cost;
+        snap(p, e.timestamp);
+        continue;
+      }
       if (isTrade) {
         // Part we never saw them pay for (bought earlier / transferred in): assume break-even, don't invent PnL.
         const knownShare = l.amount > 0 ? knownAmt / l.amount : 1;
@@ -134,7 +142,10 @@ export function runPnl(events: UnifiedEvent[], pb: PriceBook, opts: PnlOptions =
       if (isMoney(l.token)) continue;
       const p = get(l.token, e.timestamp);
       const usd = l.usd ?? 0;
-      if (isTrade) {
+      if (isTrade && l.usd === null) {
+        // Received in a swap nobody could price: unknown cost basis (break-even later), never $0.
+        acquire(p, l.amount, 0, e.timestamp, false);
+      } else if (isTrade) {
         acquire(p, l.amount, usd, e.timestamp);
         p.costIn += usd;
         p.buys.push({ ts: e.timestamp, amount: l.amount, usd, price: l.amount ? usd / l.amount : 0, sig: e.txHash });
