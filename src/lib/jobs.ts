@@ -23,8 +23,6 @@ export { InputError, LimitError };
  * have budget — create a queued job. The caller runs it with after().
  */
 export async function startJob(rawInput: string | string[], timeframe: Timeframe, ip: string, range?: DateRange, chain: WrappedChain = "solana"): Promise<{ job: Job; reused: boolean }> {
-  if (chain === "elysium" && !process.env.BITQUERY_API_KEY)
-    throw new InputError("Elysium lookups aren't configured yet. The site owner needs to add BITQUERY_API_KEY.");
   const resolved = await resolveWallets(rawInput, chain);
   const wallets = resolved.map((w) => w.address);
   const key = lookupKey(wallets, timeframe, range, chain);
@@ -219,7 +217,9 @@ export async function runJob(id: string) {
           : `We've hit today's free data limit. Try again in about ${e.resetHours} hours.`
         : e instanceof InputError
           ? e.message
-          : "Something broke while reading this wallet. Try again in a minute.";
+          : job.chain === "elysium" && /Elysium RPC|rate limit|points limit|quota/i.test(String(e))
+            ? "Elysium's data source is busy right now. Try this wallet again in a few minutes."
+            : "Something broke while reading this wallet. Try again in a minute.";
     console.error(`[job ${id}]`, e);
   }
   if (!(await mine())) return;

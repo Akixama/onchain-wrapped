@@ -3,7 +3,8 @@ import { isEvmAddress, isSolanaAddress } from "../core/identity";
 import { heliusAdapter } from "./solana-helius";
 import { zerionAdapter, zerionSolanaAdapter } from "./evm-zerion";
 import { QuotaError } from "../infra/http";
-import { elysiumAdapter } from "./elysium-bitquery";
+import { elysiumAdapter as elysiumBitquery } from "./elysium-bitquery";
+import { elysiumRpcAdapter } from "./elysium-rpc";
 import type { WrappedChain } from "../site";
 
 /** Where the Solana router was when a run hit its deadline. */
@@ -47,6 +48,27 @@ const solanaAuto: ChainAdapter = {
       requests: z.requests + st.heliusRequests,
       notes: [...(z.notes ?? []), "This address is flooded with bot transactions, so its history was read from a filtered source."],
     };
+  },
+};
+
+/** Elysium: the chain's free public RPC first; Bitquery only if the RPC fails and a key is set. */
+const elysiumAdapter: ChainAdapter = {
+  id: "elysium-v2", // part of the cache key: bump when the Elysium reader's output changes
+  family: "evm",
+  chains: ["elysium"],
+  isConfigured: () => true,
+  async fetchEvents(address, opts) {
+    const resume = opts.resume as { via?: "rpc" | "bitquery"; inner?: unknown } | undefined;
+    const tag = (via: "rpc" | "bitquery", r: Awaited<ReturnType<ChainAdapter["fetchEvents"]>>) => (r.partial ? { ...r, resume: { via, inner: r.resume } } : r);
+    if (resume?.via !== "bitquery") {
+      try {
+        return tag("rpc", await elysiumRpcAdapter.fetchEvents(address, { ...opts, resume: resume?.inner }));
+      } catch (e) {
+        if (!elysiumBitquery.isConfigured()) throw e;
+        console.error("[elysium] RPC failed, using Bitquery", e);
+      }
+    }
+    return tag("bitquery", await elysiumBitquery.fetchEvents(address, { ...opts, resume: resume?.via === "bitquery" ? resume.inner : undefined }));
   },
 };
 

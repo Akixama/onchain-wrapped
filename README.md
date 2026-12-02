@@ -2,7 +2,7 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Elysium Wrapped
 
-The landing form offers Solana and Kinetiq Elysium mainnet (chain ID 99901) as separate lookup options. Elysium accepts 0x wallet addresses and reads historical transfers, fees, and current balances from [Bitquery's Elysium API](https://docs.bitquery.io/docs/blockchain/elysium/). Add `BITQUERY_API_KEY` to `.env.local` for local lookups and to the deployment environment for production. The key stays server-side.
+The landing form offers Solana and Kinetiq Elysium mainnet (chain ID 99901) as separate lookup options. Elysium accepts 0x wallet addresses and reads history straight from the chain's free public RPC (`https://rpc.elysium.kinetiq.xyz`, override with `ELYSIUM_RPC_URL`): ERC-20 Transfer logs to and from the wallet, native HYPE moves from the wallet's balance before and after each active block, gas from receipts, and current balances via `balanceOf`. [Bitquery](https://docs.bitquery.io/docs/blockchain/elysium/) (`BITQUERY_API_KEY`) is only a backup if the RPC fails.
 
 Elysium swaps are inferred from incoming and outgoing token flows in each transaction. Complex router trades and tokens without reliable USD pricing can produce approximate results. Pump.fun and launch sniping cards remain Solana-only. The chain is part of the lookup key, so the same 0x address on different chains cannot reuse an unrelated result.
 

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "How it works · Wrapped Onchain", de
 
 const STEPS: [string, string][] = [
   ["Paste a wallet", "Choose Solana or Elysium. Use a Solana address or .sol name, or an Elysium 0x address. Add up to six wallets on one chain."],
-  ["Read the chain", "Solana activity is read from the chain. Elysium transfers and fees come from Bitquery's indexed mainnet history. Big wallets take a few minutes."],
+  ["Read the chain", "Solana activity is read from the chain. Elysium history is read from the chain's own public RPC. Big wallets take a few minutes."],
   ["Price every trade", "Each swap is valued at the price when it happened, from public market data."],
   ["Match buys and sells", "Buys and sells of the same coin are matched into positions; transfers between your own wallets are left out."],
   ["Tell the story", "The cards your year earned are picked, ranked and written up, ready to swipe and share."],

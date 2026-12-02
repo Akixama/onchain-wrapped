@@ -11,7 +11,7 @@ const EVM_RPC: Partial<Record<ChainId, string>> = {
   bsc: "https://bsc-rpc.publicnode.com",
   polygon: "https://polygon-bor-rpc.publicnode.com",
   optimism: "https://optimism-rpc.publicnode.com",
-  elysium: process.env.ELYSIUM_RPC_URL ?? "https://node.eleos.fun",
+  elysium: process.env.ELYSIUM_RPC_URL ?? "https://rpc.elysium.kinetiq.xyz",
 };
 
 async function ethCall(chain: ChainId, to: string, data: string): Promise<bigint | null> {

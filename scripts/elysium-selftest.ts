@@ -22,7 +22,7 @@ assert.equal(events[0].type, "swap");
 assert.equal(events[0].in[0].token.symbol, "TEST");
 assert.equal(events[0].out[0].token.symbol, "WHYPE");
 assert.equal(events[0].gasUsd, 0.03);
-assert.equal(adaptersFor(wallet, "elysium")[0]?.id, "elysium-bitquery");
+assert.equal(adaptersFor(wallet, "elysium")[0]?.id, "elysium-v2"); // RPC first, Bitquery as backup
 assert.deepEqual(adaptersFor(wallet, "solana").map((a) => a.id), ["zerion"]);
 async function main() {
   assert.equal((await resolveWallets([wallet], "elysium"))[0].family, "evm");

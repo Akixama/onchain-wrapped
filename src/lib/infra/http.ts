@@ -12,6 +12,7 @@ const MIN_GAP_MS: Record<string, number> = {
   dexscreener: 220, // 300 req/min
   geckoterminal: 2100, // ~30 req/min
   bitquery: 6300, // free plan: 10 requests/minute; shared KV gate adds cross-instance protection
+  "elysium-rpc": 350, // Conduit's free public RPC: each batched call counts toward its rate limit
   "evm-rpc": 100, // publicnode, for token supply
   "helius-rpc": Number(process.env.HELIUS_RPC_GAP_MS ?? 120), // Helius free plan: 10 RPC requests/s on paper; bursts above ~6/s earn 429s
 };
